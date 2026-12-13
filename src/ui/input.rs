@@ -1,0 +1,97 @@
+use crate::config::AppConfig;
+use crate::ui::input_actions::{
+    activate_target, apply_active_drag, apply_contrast_x, apply_slider_x, step_row_brightness,
+    step_row_contrast,
+};
+pub use crate::ui::input_keyboard::{handle_char_input, handle_key_down};
+use crate::ui::layout::{hit_test, FlyoutLayout};
+use crate::ui::state::{HitTarget, UiInteraction, UiSnapshot, UiView};
+use crate::ui::worker::WorkerHandle;
+
+// Girdi işleyicileri için ortak bağlam / Shared context for mouse and keyboard handlers
+pub struct InputCtx<'a> {
+    pub layout: &'a FlyoutLayout,
+    pub snapshot: &'a UiSnapshot,
+    pub app: &'a AppConfig,
+    pub worker: &'a WorkerHandle,
+}
+
+// Girdi olayı sonrası pencerenin yapması gereken eylemler
+// Actions requested by input handlers after processing a mouse or keyboard event
+#[derive(Debug, Default, Clone, Copy)]
+pub struct InputOutcome {
+    pub needs_repaint: bool,
+    pub needs_resize: bool,
+    pub hide_flyout: bool,
+}
+
+pub fn handle_mouse_move(x: f32, y: f32, ctx: &InputCtx<'_>, interaction: &mut UiInteraction) -> InputOutcome {
+    if apply_active_drag(x, ctx, interaction) {
+        return InputOutcome { needs_repaint: true, ..Default::default() };
+    }
+    let next_hover = hit_test(ctx.layout, x, y);
+    if next_hover != interaction.hovered {
+        interaction.hovered = next_hover;
+        return InputOutcome { needs_repaint: true, ..Default::default() };
+    }
+    InputOutcome::default()
+}
+
+pub fn handle_left_down(x: f32, y: f32, ctx: &InputCtx<'_>, interaction: &mut UiInteraction) -> (InputOutcome, bool) {
+    let had_active_draft = interaction.draft.active_field.is_some();
+    interaction.focused_target = None;
+    let Some(target) = hit_test(ctx.layout, x, y) else {
+        interaction.draft.blur();
+        return (InputOutcome { needs_repaint: had_active_draft, ..Default::default() }, false);
+    };
+    if !matches!(target, HitTarget::DraftTimeInput | HitTarget::DraftBrightnessInput) {
+        interaction.draft.blur();
+    }
+    if let Some(outcome) = try_start_slider_drag(target, x, ctx, interaction) {
+        return (outcome, true);
+    }
+    let mut out = activate_target(target, ctx, interaction);
+    out.needs_repaint |= had_active_draft;
+    (out, false)
+}
+
+fn try_start_slider_drag(target: HitTarget, x: f32, ctx: &InputCtx<'_>, interaction: &mut UiInteraction) -> Option<InputOutcome> {
+    match target {
+        HitTarget::MonitorSlider(idx) => {
+            interaction.focused_row = Some(idx);
+            let (mon, row) = (ctx.snapshot.monitors.get(idx)?, ctx.layout.monitor_rows.get(idx)?);
+            interaction.dragging_monitor = Some(mon.id.clone());
+            apply_slider_x(x, row.slider_track, idx, ctx, interaction);
+            Some(InputOutcome { needs_repaint: true, ..Default::default() })
+        }
+        HitTarget::MonitorContrastSlider(idx) => {
+            interaction.focused_row = Some(idx);
+            interaction.focused_target = Some(target);
+            let mon = ctx.snapshot.monitors.get(idx)?;
+            let sub = ctx.layout.monitor_rows.get(idx)?.contrast.as_ref()?;
+            interaction.dragging_contrast = Some(mon.id.clone());
+            apply_contrast_x(x, sub.slider_track, idx, ctx, interaction);
+            Some(InputOutcome { needs_repaint: true, ..Default::default() })
+        }
+        _ => None,
+    }
+}
+
+pub fn handle_left_up(interaction: &mut UiInteraction) -> InputOutcome {
+    let dragged = interaction.dragging_monitor.take().is_some() | interaction.dragging_contrast.take().is_some();
+    InputOutcome { needs_repaint: dragged, ..Default::default() }
+}
+
+pub fn handle_mouse_wheel(x: f32, y: f32, wheel_delta: i16, ctx: &InputCtx<'_>, interaction: &mut UiInteraction) -> InputOutcome {
+    if interaction.view != UiView::Main || ctx.snapshot.monitors.is_empty() {
+        return InputOutcome::default();
+    }
+    let step = i16::from(ctx.app.brightness.default_step) * if wheel_delta >= 0 { 1 } else { -1 };
+    match (hit_test(ctx.layout, x, y), interaction.focused_target) {
+        (Some(HitTarget::MonitorContrastSlider(i)), _) => step_row_contrast(i, step, ctx, interaction),
+        (Some(HitTarget::MonitorSlider(i)), _) => step_row_brightness(i, step, ctx, interaction),
+        (_, Some(HitTarget::MonitorContrastSlider(i))) => step_row_contrast(i, step, ctx, interaction),
+        _ => step_row_brightness(interaction.focused_row.unwrap_or(0), step, ctx, interaction),
+    }
+    InputOutcome { needs_repaint: true, ..Default::default() }
+}
