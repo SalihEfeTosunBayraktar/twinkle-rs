@@ -1,0 +1,52 @@
+# İngilizce arayüz metinleri / English UI strings
+
+[app]
+title = "twinkle-rs"
+
+[tray]
+open_panel = "Open Brightness Panel"
+refresh_monitors = "Refresh Monitors"
+link_displays = "Link Displays"
+unlink_displays = "Unlink Displays"
+settings = "Settings"
+exit = "Exit"
+
+[flyout]
+link_label = "Linked"
+unlink_label = "Unlinked"
+link_tooltip = "Link monitors"
+unlink_tooltip = "Unlink monitors"
+all_displays = "All Displays"
+refresh_tooltip = "Rescan monitors"
+settings_tooltip = "Open settings"
+back_tooltip = "Back to brightness panel"
+percent_suffix = "%"
+contrast_label = "Contrast"
+
+[settings]
+title = "Settings"
+autostart_label = "Start automatically with Windows"
+autostart_description = "Runs in the system tray when you sign in"
+theme_label = "Theme"
+theme_system = "System"
+theme_light = "Light"
+theme_dark = "Dark"
+language_label = "Language"
+language_tr = "Türkçe"
+language_en = "English"
+schedules_title = "Time of Day Schedule"
+schedule_add = "Add"
+schedule_remove = "Remove"
+schedule_time = "Time"
+schedule_brightness = "Brightness"
+schedule_empty = "No schedules configured yet"
+
+[status]
+loading = "Scanning monitors..."
+empty_monitors = "No controllable monitors found"
+error_prefix = "Error"
+monitor_online = "Online"
+monitor_recovering = "Recovering"
+monitor_offline = "Offline"
+backend_wmi = "WMI"
+backend_ddcci = "DDC/CI"

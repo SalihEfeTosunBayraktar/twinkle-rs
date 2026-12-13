@@ -1,0 +1,52 @@
+# Türkçe arayüz metinleri / Turkish UI strings
+
+[app]
+title = "twinkle-rs"
+
+[tray]
+open_panel = "Parlaklık Panelini Aç"
+refresh_monitors = "Monitörleri Yenile"
+link_displays = "Monitörleri Bağla"
+unlink_displays = "Monitör Bağlantısını Çöz"
+settings = "Ayarlar"
+exit = "Çıkış"
+
+[flyout]
+link_label = "Bağlı"
+unlink_label = "Bağımsız"
+link_tooltip = "Monitörleri bağla"
+unlink_tooltip = "Monitör bağlantısını çöz"
+all_displays = "Tüm Ekranlar"
+refresh_tooltip = "Monitörleri yeniden tara"
+settings_tooltip = "Ayarları aç"
+back_tooltip = "Parlaklık paneline dön"
+percent_suffix = "%"
+contrast_label = "Kontrast"
+
+[settings]
+title = "Ayarlar"
+autostart_label = "Windows ile otomatik başlat"
+autostart_description = "Oturum açıldığında tepsi simgesi olarak çalışır"
+theme_label = "Tema"
+theme_system = "Sistem"
+theme_light = "Açık"
+theme_dark = "Koyu"
+language_label = "Dil"
+language_tr = "Türkçe"
+language_en = "English"
+schedules_title = "Saat Bazlı Parlaklık"
+schedule_add = "Ekle"
+schedule_remove = "Kaldır"
+schedule_time = "Saat"
+schedule_brightness = "Parlaklık"
+schedule_empty = "Henüz zamanlama eklenmedi"
+
+[status]
+loading = "Monitörler taranıyor..."
+empty_monitors = "Kontrol edilebilir monitör bulunamadı"
+error_prefix = "Hata"
+monitor_online = "Bağlı"
+monitor_recovering = "Yeniden bağlanıyor"
+monitor_offline = "Çevrimdışı"
+backend_wmi = "WMI"
+backend_ddcci = "DDC/CI"

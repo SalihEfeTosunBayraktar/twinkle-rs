@@ -1,0 +1,28 @@
+# Merkezi uygulama yapılandırması / Centralized application configuration
+
+[app]
+app_name = "twinkle-rs"
+default_language = "tr"
+default_theme = "system"
+registry_run_key = "Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+settings_filename = "settings.json"
+
+[brightness]
+min_brightness = 0
+max_brightness = 100
+default_step = 5
+
+[timing]
+ddc_retry_count = 3
+ddc_retry_base_ms = 120
+ddc_min_interval_ms = 40
+hotplug_debounce_ms = 350
+schedule_poll_secs = 30
+stale_refresh_secs = 5
+
+[ui]
+flyout_width = 360
+flyout_padding = 16
+row_height = 64
+corner_radius = 12
+max_schedules = 5

@@ -1,0 +1,42 @@
+use crate::model::{AppError, BrightnessLevel, MonitorId, MonitorInfo, UserSettings};
+
+// Donanım parlaklık arka ucu için soyutlama; Q2 uygular, Q3 mock ile test eder
+// Abstraction for hardware brightness backend; implemented in Q2, mocked in Q3 tests
+pub trait DisplayBackend: Send + Sync {
+    fn discover_monitors(&self) -> Result<Vec<MonitorInfo>, AppError>;
+    fn get_brightness(&self, id: &MonitorId) -> Result<BrightnessLevel, AppError>;
+    fn set_brightness(&self, id: &MonitorId, level: BrightnessLevel) -> Result<(), AppError>;
+
+    // Kontrast yalnızca DDC/CI destekli monitörlerde bulunur; varsayılan olarak desteklenmez
+    // Contrast is only available on DDC/CI-capable monitors; unsupported by default
+    fn get_contrast(&self, _id: &MonitorId) -> Result<Option<BrightnessLevel>, AppError> {
+        Ok(None)
+    }
+
+    fn set_contrast(&self, id: &MonitorId, _level: BrightnessLevel) -> Result<(), AppError> {
+        Err(AppError::BrightnessWrite {
+            monitor: id.to_string(),
+            reason: "contrast adjustment is not supported".to_string(),
+        })
+    }
+}
+
+// Kullanıcı ayarlarının kalıcı depolanması için depo arayüzü
+// Repository boundary for persisting user settings
+pub trait SettingsRepository: Send + Sync {
+    fn load(&self) -> Result<UserSettings, AppError>;
+    fn save(&self, settings: &UserSettings) -> Result<(), AppError>;
+}
+
+// Windows başlangıç kayıt defteri erişimi için soyutlama
+// Gateway abstraction for Windows startup registry management
+pub trait AutostartGateway: Send + Sync {
+    fn is_enabled(&self) -> Result<bool, AppError>;
+    fn set_enabled(&self, enabled: bool) -> Result<(), AppError>;
+}
+
+// Saat bazlı zamanlayıcıyı deterministik test etmek için saat arayüzü
+// Clock abstraction enabling deterministic tests for the time-of-day scheduler
+pub trait Clock: Send + Sync {
+    fn now_hm(&self) -> (u8, u8);
+}

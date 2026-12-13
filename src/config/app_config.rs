@@ -1,0 +1,122 @@
+use serde::Deserialize;
+
+use crate::model::{AppError, Language, ThemeMode, PERCENT_MAX};
+
+// Uygulama kimliği ve varsayılan tercihler / Application identity and defaults
+#[derive(Debug, Clone, Deserialize)]
+pub struct AppMetaConfig {
+    pub app_name: String,
+    pub default_language: Language,
+    pub default_theme: ThemeMode,
+    pub registry_run_key: String,
+    pub settings_filename: String,
+}
+
+// Parlaklık sınırları ve klavye adımı / Brightness bounds and keyboard step
+#[derive(Debug, Clone, Deserialize)]
+pub struct BrightnessConfig {
+    pub min_brightness: u8,
+    pub max_brightness: u8,
+    pub default_step: u8,
+}
+
+// Yapılandırma varsayılanları / Configuration defaults for backwards-compatible overrides
+fn default_stale_refresh_secs() -> u64 {
+    5
+}
+
+fn default_max_schedules() -> usize {
+    5
+}
+
+// Donanım yeniden deneme ve zamanlayıcı aralıkları / Hardware retry and polling timings
+#[derive(Debug, Clone, Deserialize)]
+pub struct TimingConfig {
+    pub ddc_retry_count: u32,
+    pub ddc_retry_base_ms: u64,
+    pub ddc_min_interval_ms: u64,
+    pub hotplug_debounce_ms: u64,
+    pub schedule_poll_secs: u64,
+    #[serde(default = "default_stale_refresh_secs")]
+    pub stale_refresh_secs: u64,
+}
+
+// Açılır pencere geometri sabitleri / Flyout window layout geometry
+#[derive(Debug, Clone, Deserialize)]
+pub struct UiConfig {
+    pub flyout_width: u32,
+    pub flyout_padding: u32,
+    pub row_height: u32,
+    pub corner_radius: u32,
+    #[serde(default = "default_max_schedules")]
+    pub max_schedules: usize,
+}
+
+// Merkezi app.toml kök yapısı / Root structure for centralized app.toml
+#[derive(Debug, Clone, Deserialize)]
+pub struct AppConfig {
+    pub app: AppMetaConfig,
+    pub brightness: BrightnessConfig,
+    pub timing: TimingConfig,
+    pub ui: UiConfig,
+}
+
+impl AppConfig {
+    pub fn from_toml_str(source: &str) -> Result<Self, AppError> {
+        let parsed: Self = toml::from_str(source)
+            .map_err(|err| AppError::Config(format!("failed to parse app.toml: {err}")))?;
+        parsed.validate()?;
+        Ok(parsed)
+    }
+
+    pub fn validate(&self) -> Result<(), AppError> {
+        if self.app.app_name.trim().is_empty() || self.app.registry_run_key.trim().is_empty() {
+            return Err(AppError::Config(
+                "app_name and registry_run_key must not be empty".to_string(),
+            ));
+        }
+        if self.brightness.min_brightness >= self.brightness.max_brightness
+            || self.brightness.max_brightness > PERCENT_MAX
+            || self.brightness.default_step == 0
+        {
+            return Err(AppError::Config(
+                "invalid brightness bounds or step in app.toml".to_string(),
+            ));
+        }
+        if self.timing.ddc_retry_count == 0 || self.timing.schedule_poll_secs == 0 {
+            return Err(AppError::Config(
+                "ddc_retry_count and schedule_poll_secs must be positive".to_string(),
+            ));
+        }
+        if self.ui.flyout_width == 0 || self.ui.row_height == 0 || self.ui.max_schedules == 0 {
+            return Err(AppError::Config(
+                "flyout_width, row_height, and max_schedules must be positive".to_string(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const EMBEDDED_APP_TOML: &str = include_str!("../../config/app.toml");
+
+    #[test]
+    fn embedded_app_config_parses_and_validates() {
+        let cfg = AppConfig::from_toml_str(EMBEDDED_APP_TOML).unwrap();
+        assert_eq!(cfg.app.app_name, "twinkle-rs");
+        assert_eq!(cfg.app.default_language, Language::Tr);
+        assert_eq!(cfg.app.default_theme, ThemeMode::System);
+        assert_eq!(cfg.brightness.max_brightness, 100);
+        assert_eq!(cfg.timing.stale_refresh_secs, 5);
+        assert_eq!(cfg.ui.max_schedules, 5);
+    }
+
+    #[test]
+    fn invalid_brightness_bounds_are_rejected() {
+        let broken = EMBEDDED_APP_TOML.replace("max_brightness = 100", "max_brightness = 0");
+        assert!(AppConfig::from_toml_str(&broken).is_err());
+    }
+}

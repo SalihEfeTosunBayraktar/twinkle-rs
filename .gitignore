@@ -1,0 +1,5 @@
+/target/
+docs/queue/
+*.pdb
+*.log
+.env

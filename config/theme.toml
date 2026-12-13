@@ -1,0 +1,48 @@
+# Tema paleti ve tipografi ayarları / Theme palettes and typography tokens
+
+font_family = "Segoe UI Variable"
+icon_font_family = "Segoe Fluent Icons"
+icon_font_fallback = "Segoe MDL2 Assets"
+icon_size = 15.0
+
+[font_sizes]
+title = 15.0
+body = 13.0
+caption = 11.0
+
+[slider]
+track_height = 4.0
+thumb_radius = 9.0
+thumb_inner_radius = 5.0
+
+[light]
+surface = "#F3F3F3EE"
+surface_elevated = "#FFFFFFF2"
+border = "#00000018"
+text_primary = "#1A1A1AFF"
+text_secondary = "#5C5C5CFF"
+accent = "#0067C0FF"
+accent_hover = "#005A9EFF"
+slider_track = "#00000026"
+slider_fill = "#0067C0FF"
+thumb_fill = "#FFFFFFFF"
+status_online = "#107C10FF"
+status_recovering = "#8A6D00FF"
+status_offline = "#C42B1CFF"
+focus_ring = "#0067C0FF"
+
+[dark]
+surface = "#202020EE"
+surface_elevated = "#2C2C2CF2"
+border = "#FFFFFF1A"
+text_primary = "#FFFFFFFF"
+text_secondary = "#B8B8B8FF"
+accent = "#4CC2FFFF"
+accent_hover = "#60CDFFFF"
+slider_track = "#FFFFFF33"
+slider_fill = "#4CC2FFFF"
+thumb_fill = "#2C2C2CFF"
+status_online = "#6CCB5FFF"
+status_recovering = "#FCE100FF"
+status_offline = "#FF99A4FF"
+focus_ring = "#4CC2FFFF"
