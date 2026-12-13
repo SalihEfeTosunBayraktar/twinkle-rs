@@ -1,35 +1,107 @@
-# twinkle-rs
+<div align="center">
 
-A lightweight, native Rust rewrite of Windows display brightness and contrast tray control — built with pure Win32, Direct2D, DirectWrite, WMI, and DXVA2 (DDC/CI). Zero Electron, zero WebView2, single standalone ~1.6 MB executable.
+<img src="assets/logo.png" alt="twinkle-rs logo" width="96" height="96" />
+
+<h1>twinkle-rs</h1>
+
+<p>
+  <strong>Native Rust brightness &amp; contrast tray controller for Windows 10/11.</strong><br />
+  Permanently fixes missing laptop displays and external DDC/CI dropouts in a single ~1.6 MB portable <code>.exe</code>.
+</p>
+
+<p>
+  <a href="https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest"><img src="https://img.shields.io/badge/release-v0.1.0-4CC2FF?style=flat-square" alt="Release v0.1.0" /></a>
+  <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0067C0?style=flat-square" alt="Windows 10 / 11" />
+  <img src="https://img.shields.io/badge/size-~1.6%20MB-2ea043?style=flat-square" alt="Size ~1.6 MB" />
+  <img src="https://img.shields.io/badge/built%20with-Rust-dea584?style=flat-square" alt="Built with Rust" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b949e?style=flat-square" alt="MIT License" /></a>
+</p>
+
+<p>
+  <strong>English</strong> &middot; <a href="README.tr.md">Türkçe</a>
+</p>
+
+<p>
+  <a href="https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest">
+    <img src="https://img.shields.io/badge/Download-twinkle--rs.exe%20(v0.1.0)-0067C0?style=for-the-badge" alt="Download twinkle-rs.exe (v0.1.0)" />
+  </a>
+</p>
+
+</div>
+
+---
+
+## Screenshots
+
+<table align="center">
+  <tr>
+    <td align="center" valign="top">
+      <img src="assets/screenshots/main-dark.png" alt="Main Panel (Dark)" width="320" /><br />
+      <sub><strong>Main Panel (Dark)</strong> &mdash; Dual WMI + DDC/CI displays</sub>
+    </td>
+    <td align="center" valign="top">
+      <img src="assets/screenshots/main-light.png" alt="Light Theme" width="320" /><br />
+      <sub><strong>Light Theme</strong> &mdash; Native Windows 11 Light / Dark / System</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <img src="assets/screenshots/contrast-dark.png" alt="Expandable DDC/CI Contrast" width="320" /><br />
+      <sub><strong>Expandable DDC/CI Contrast</strong> &mdash; Per-monitor VCP 0x12 &amp; tooltips</sub>
+    </td>
+    <td align="center" valign="top">
+      <img src="assets/screenshots/settings-dark.png" alt="Settings &amp; Schedules" width="320" /><br />
+      <sub><strong>Settings &amp; Schedules</strong> &mdash; Autostart, themes, EN/TR, time rules</sub>
+    </td>
+  </tr>
+</table>
+
+---
 
 ## Why `twinkle-rs`?
 
-Designed to permanently fix two chronic reliability issues on Windows laptops paired with external monitors:
+Most Windows brightness tools break on hybrid laptop + external monitor setups: the built-in laptop panel disappears from the list, or external DDC/CI monitors stop responding after sleep or dock reconnects. `twinkle-rs` is built from scratch in pure Rust + Win32 to solve both reliably:
 
-1. **Missing internal laptop display:** Normalizes Win32 `DisplayConfig` paths and WMI `WmiMonitorBrightness.InstanceName` identifiers (handling casing, GUID suffixes, and `_0` endings), writes `WmiSetBrightness` with proper `VT_I4`/`VT_UI1` COM automation types, preserves unmatched active WMI panels, and falls back to `\\.\LCD` IOCTL when needed.
-2. **External DDC/CI monitor dropouts:** Never caches stale `PHYSICAL_MONITOR` handles across sleep or hotplug events — opens fresh RAII-guarded handles per operation, retries transient I2C failures with exponential backoff and per-monitor rate limiting, falls back between VCP `0x10`/`0x12` and high-level DXVA2 APIs, and auto-recovers via a hidden top-level `WM_DISPLAYCHANGE` / `WM_POWERBROADCAST` / `WM_DEVICECHANGE` watcher.
+- **Internal laptop panels (WMI + LCD IOCTL):** Normalizes `DisplayConfig` paths and `WmiMonitorBrightness.InstanceName` IDs, uses strict `VT_I4`/`VT_UI1` COM automation types for `WmiSetBrightness`, keeps unmatched active panels controllable, and falls back to `\\.\LCD` IOCTL.
+- **External monitors (DDC/CI):** Opens fresh RAII-guarded `PHYSICAL_MONITOR` handles per call (never caching stale handles across sleep), retries transient I2C errors with exponential backoff and rate limiting, and auto-recovers on `WM_DISPLAYCHANGE`, `WM_POWERBROADCAST`, and `WM_DEVICECHANGE`.
 
-## Features
+| Feature | Twinkle Tray (Electron) | `twinkle-rs` (Native Rust) |
+| :--- | :--- | :--- |
+| **Memory / Footprint** | ~150 MB RAM &middot; ~200 MB install | **~5 MB RAM &middot; ~1.6 MB single `.exe`** |
+| **UI Rendering** | Electron / Chromium | **Win32 + Direct2D1 + DirectWrite** |
+| **Laptop WMI Detection** | Can miss panels on ID mismatch | **Normalized DisplayConfig + WMI + `\\.\LCD` fallback** |
+| **DDC/CI Wake / Hotplug** | Stale handles after sleep/reconnect | **Fresh RAII handles + backoff retry + live watcher** |
+| **Contrast Control** | Global / limited | **Expandable per-monitor DDC/CI contrast (`0x12`)** |
+| **Tray Scroll** | Basic global scroll | **Lock-free hook, middle-click cycle, `Ctrl+1..9 + Scroll`** |
+| **Time-of-Day Schedules** | Yes | **Direct `HH:MM` + `%` rules (never fights manual edits)** |
 
-- **Native Windows 11 Flyout:** Rounded DWM window anchored above the taskbar with `Segoe Fluent Icons` (automatic `Segoe MDL2 Assets` fallback on Windows 10), hover tooltips, light/dark/system themes, and full keyboard navigation.
-- **Linked & Unlinked Modes:** Control all monitors together or adjust each display independently.
-- **Expandable DDC/CI Contrast:** Per-monitor collapsible contrast slider (VCP `0x12`) shown only on monitors that support contrast.
-- **Tray Icon Scroll Control:** Hover over the system tray icon and use the mouse wheel to adjust brightness directly (lock-free zero-IPC hook + delta coalescing):
-  - **Scroll:** Adjust active target (default: all displays).
-  - **Middle-click tray icon:** Cycle active target (`All Displays -> Monitor 1 -> Monitor 2 -> ...`) with live tooltip feedback.
-  - **`Ctrl + 1..9` + Scroll:** Directly step a specific monitor regardless of link state.
-- **Time-of-Day Schedules:** Direct text input (`HH:MM` and `%`, supports compact input like `0830` -> `08:30`) with automatic midnight wrap-around that never fights manual slider changes.
-- **Windows Autostart:** Synced with `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` on startup.
-- **Portable Single `.exe`:** All defaults (`config/app.toml`, `config/theme.toml`, TR/EN locales) are embedded; user settings persist in `%APPDATA%\twinkle-rs\settings.json`.
+---
 
-## Download & Usage
+## Controls & Shortcuts
 
-Download `twinkle-rs.exe` from the [Releases](../../releases) page and run it from any folder — no installer or extra DLLs required.
+| Input | Action |
+| :--- | :--- |
+| **Left-click tray icon** | Open or close the brightness flyout |
+| **Right-click tray icon** | Context menu (Open, Refresh, Link/Unlink, Settings, Quit) |
+| **Middle-click tray icon** | Cycle scroll target (`All Displays -> Monitor 1 -> Monitor 2 -> ...`) |
+| **Scroll over tray icon** | Step brightness of the active target without opening the flyout |
+| **`Ctrl + 1..9` + Scroll** | Directly step a specific monitor regardless of link mode |
+| **Keyboard (`Tab`, Arrows, `Esc`)** | Full keyboard navigation across sliders, buttons, and schedule inputs |
 
-- **Left-click tray icon:** Open/close brightness flyout.
-- **Right-click tray icon:** Context menu (Open, Refresh, Link/Unlink, Settings, Quit).
-- **Middle-click tray icon:** Cycle scroll target monitor.
-- **CLI hardware probe (debug/piped):** `twinkle-rs.exe --probe` prints detected monitors, backends, brightness, and contrast as JSON.
+---
+
+## Quick Start
+
+1. Download **`twinkle-rs.exe`** from the [Latest Release](https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest).
+2. Run it from any folder &mdash; no installer, runtime, or external DLLs required.
+3. Optional: enable **Start automatically with Windows** inside Settings (`HKCU\...\Run`). Settings persist in `%APPDATA%\twinkle-rs\settings.json`.
+4. Optional CLI hardware probe:
+
+```powershell
+.\twinkle-rs.exe --probe
+```
+
+---
 
 ## Build from Source
 
@@ -41,20 +113,22 @@ cargo clippy --all-targets -- -D warnings
 cargo build --release
 ```
 
-The standalone executable is written to `target\release\twinkle-rs.exe`.
+Output binary: `target\release\twinkle-rs.exe`
+
+---
 
 ## Architecture
 
 ```text
 src/
-  model/     # Domain models (MonitorInfo, BrightnessLevel, UserSettings, AppError)
-  config/    # Embedded TOML defaults + optional disk overrides (app, theme, TR/EN locales)
+  model/     # Domain types (MonitorInfo, BrightnessLevel, UserSettings, AppError)
+  config/    # Embedded TOML defaults + optional disk overrides (app, theme, EN/TR locales)
   ports.rs   # Dependency-injected traits (DisplayBackend, SettingsRepository, AutostartGateway, Clock)
-  backend/   # Win32 DisplayConfig, COM WMI, LCD IOCTL, DXVA2 DDC/CI, hotplug/power watcher
+  backend/   # Win32 DisplayConfig, COM WMI, LCD IOCTL, DXVA2 DDC/CI, power/hotplug watcher
   service/   # BrightnessCoordinator, TimeOfDayScheduler, WindowsAutostartGateway, FileSettingsRepository
   ui/        # Win32 flyout, Direct2D1/DirectWrite renderer, Fluent icons, tray wheel hook, async worker
 ```
 
 ## License
 
-[MIT](LICENSE)
+Licensed under the [MIT License](LICENSE).
