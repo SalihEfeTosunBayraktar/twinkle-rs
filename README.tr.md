@@ -10,7 +10,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest"><img src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-v0.1.0-4CC2FF?style=flat-square" alt="Sürüm v0.1.0" /></a>
+  <a href="https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest"><img src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-v0.1.1-4CC2FF?style=flat-square" alt="Sürüm v0.1.1" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0067C0?style=flat-square" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/boyut-~1.6%20MB-2ea043?style=flat-square" alt="Boyut ~1.6 MB" />
   <img src="https://img.shields.io/badge/dil-Rust-dea584?style=flat-square" alt="Rust ile geliştirildi" />
@@ -23,7 +23,7 @@
 
 <p>
   <a href="https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest">
-    <img src="https://img.shields.io/badge/%C4%B0ndir-twinkle--rs.exe%20(v0.1.0)-0067C0?style=for-the-badge" alt="twinkle-rs.exe (v0.1.0) İndir" />
+    <img src="https://img.shields.io/badge/%C4%B0ndir-twinkle--rs.exe%20(v0.1.1)-0067C0?style=for-the-badge" alt="twinkle-rs.exe (v0.1.1) İndir" />
   </a>
 </p>
 
