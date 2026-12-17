@@ -1,8 +1,9 @@
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 use std::time::Instant;
 
 use crate::model::{
-    BrightnessLevel, Language, MonitorId, MonitorInfo, ScheduleEntry, ThemeMode, UserSettings,
+    AppError, BrightnessLevel, Language, MonitorId, MonitorInfo, ScheduleEntry, ThemeMode, UserSettings,
 };
 pub use crate::ui::draft::{
     parse_brightness, parse_time, DraftField, ScheduleDraft, DEFAULT_DRAFT_BRIGHTNESS,
@@ -23,7 +24,8 @@ pub struct UiSnapshot {
     pub monitors: Vec<MonitorInfo>,
     pub settings: UserSettings,
     pub loading: bool,
-    pub error: Option<String>,
+    // Paylaşımlı hata; metin gösterimde yerelleştirilir / Shared error; localized only when rendered
+    pub error: Option<Arc<AppError>>,
 }
 
 impl UiSnapshot {

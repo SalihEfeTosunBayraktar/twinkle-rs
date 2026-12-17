@@ -19,6 +19,7 @@ ddc_min_interval_ms = 40
 hotplug_debounce_ms = 350
 schedule_poll_secs = 30
 stale_refresh_secs = 5
+wmi_timeout_ms = 3000
 
 [ui]
 flyout_width = 360
@@ -26,3 +27,33 @@ flyout_padding = 16
 row_height = 64
 corner_radius = 12
 max_schedules = 5
+
+# Tekerlek parlaklık OSD'si: süreler ms, ölçüler DIP / Wheel brightness OSD: timings in ms, sizes in DIPs
+[osd]
+idle_ms = 1200
+fade_ms = 250
+fade_tick_ms = 16
+width = 232
+height = 72
+corner_radius = 12
+padding = 16
+icon_width = 26
+value_width = 64
+bar_height = 4
+bar_gap = 10
+anchor_gap = 12
+screen_margin = 8
+
+# Kabuk/tepsi davranışı: tepsi yeniden deneme (ms), panel kapat/aç yarış koruması (ms),
+# Offline monitör yeniden yoklama (sn), işçi kapanış bekleme (ms)
+# Shell/tray behavior: tray re-add backoff (ms), deactivate-then-toggle guard (ms),
+# Offline monitor re-probe (s), worker shutdown join timeout (ms), consecutive repaint retries after a failed draw,
+# idle gap (ms) after which the next wheel step first re-reads live brightness
+[shell]
+tray_retry_initial_ms = 1000
+tray_retry_max_ms = 30000
+flyout_toggle_guard_ms = 200
+offline_reprobe_secs = 30
+worker_join_timeout_ms = 3000
+paint_retry_max = 3
+wheel_refresh_idle_ms = 2000

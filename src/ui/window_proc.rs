@@ -6,20 +6,25 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
 use windows::Win32::UI::WindowsAndMessaging::{
     DefWindowProcW, DestroyWindow, GetWindowLongPtrW, PostQuitMessage, SetForegroundWindow,
     ShowWindow, GWLP_USERDATA, SW_HIDE, SW_SHOW, WA_INACTIVE, WM_ACTIVATE, WM_CHAR, WM_COMMAND,
-    WM_DESTROY, WM_DISPLAYCHANGE, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
-    WM_MOUSEWHEEL, WM_PAINT, WM_SETTINGCHANGE,
+    WM_DESTROY, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
+    WM_MOUSEWHEEL, WM_PAINT, WM_SETTINGCHANGE, WM_TIMER,
 };
 
 use crate::ui::input::{
     handle_key_down, handle_left_down, handle_left_up, handle_mouse_move, handle_mouse_wheel,
     InputCtx,
 };
-use crate::ui::theme_resolver::{read_windows_apps_light_theme, read_windows_system_light_theme};
-use crate::ui::tray::{show_context_menu, TRAY_ICON_UID, WM_APP_TRAY};
-use crate::ui::tray_wheel::{refresh_cached_tray_rect, WM_APP_TRAY_WHEEL};
+use crate::ui::osd::OSD_TIMER_ID;
+use crate::ui::tray_recovery::{
+    handle_taskbar_created, handle_tray_retry_timer, is_taskbar_created, TRAY_RETRY_TIMER_ID,
+};
+use crate::ui::tray::{show_context_menu, WM_APP_TRAY};
+use crate::ui::tray_wheel::WM_APP_TRAY_WHEEL;
 use crate::ui::window::{DeferredWinAction, FlyoutApp};
-use crate::ui::window_tray::{handle_tray_command, handle_tray_msg, handle_tray_wheel};
-use crate::ui::window_win32::{position_flyout, px_to_dip, track_mouse_leave, window_dpi};
+use crate::ui::window_events::{handle_display_change, handle_dpi_changed, handle_mouse_leave, handle_setting_change};
+use crate::ui::window_tray::{handle_osd_timer, handle_tray_command, handle_tray_msg, handle_tray_wheel};
+use crate::ui::window_position::position_flyout;
+use crate::ui::window_win32::{px_to_dip, track_mouse_leave, window_dpi};
 use crate::ui::worker::WM_APP_STATE_UPDATED;
 
 // WinUser.h WM_MOUSELEAVE mesaj kimliği / Standard WinUser.h WM_MOUSELEAVE message ID
@@ -47,6 +52,12 @@ pub(crate) unsafe extern "system" fn wnd_proc(
         return DefWindowProcW(hwnd, msg, wparam, lparam);
     }
     let cell = &*ptr;
+    if is_taskbar_created(msg) {
+        if let Ok(mut app) = cell.try_borrow_mut() {
+            handle_taskbar_created(&mut app);
+        }
+        return LRESULT(0);
+    }
     if msg == WM_PAINT {
         handle_paint(hwnd, cell);
         return LRESULT(0);
@@ -63,10 +74,16 @@ pub(crate) unsafe extern "system" fn wnd_proc(
 fn handle_paint(hwnd: HWND, cell: &RefCell<FlyoutApp>) {
     let mut ps = PAINTSTRUCT::default();
     unsafe { let _ = BeginPaint(hwnd, &mut ps); }
-    if let Ok(mut app) = cell.try_borrow_mut() {
-        app.paint();
-    }
+    // EndPaint bölgeyi doğrular; boyama atlandıysa/yarım kaldıysa yeniden geçersiz kılınır
+    // EndPaint validates the region, so a skipped or lost paint must invalidate again
+    let redraw = match cell.try_borrow_mut() {
+        Ok(mut app) => app.paint(),
+        Err(_) => true,
+    };
     unsafe { let _ = EndPaint(hwnd, &ps); }
+    if redraw {
+        invalidate_hwnd(hwnd);
+    }
 }
 
 fn dispatch_app_message(
@@ -84,15 +101,18 @@ fn dispatch_app_message(
         WM_APP_TRAY => handle_tray_msg(&mut app, (lparam.0 & 0xFFFF) as u32),
         WM_APP_TRAY_WHEEL => handle_tray_wheel(&mut app, wparam, lparam),
         WM_COMMAND => handle_tray_command(&mut app, wparam.0 & 0xFFFF),
-        WM_ACTIVATE if (wparam.0 & 0xFFFF) as u32 == WA_INACTIVE && app.interaction.visible => {
-            app.hide_flyout()
-        }
-        WM_ACTIVATE => DeferredWinAction::None,
-        WM_SETTINGCHANGE => handle_setting_change(&mut app),
-        WM_DISPLAYCHANGE => {
-            refresh_cached_tray_rect(hwnd, TRAY_ICON_UID);
+        WM_TIMER if wparam.0 == OSD_TIMER_ID => handle_osd_timer(&mut app),
+        WM_TIMER if wparam.0 == TRAY_RETRY_TIMER_ID => {
+            handle_tray_retry_timer(&mut app);
             DeferredWinAction::None
         }
+        WM_ACTIVATE if (wparam.0 & 0xFFFF) as u32 == WA_INACTIVE && app.interaction.visible => {
+            app.hide_on_deactivate()
+        }
+        WM_DPICHANGED => handle_dpi_changed(&mut app),
+        WM_ACTIVATE => DeferredWinAction::None,
+        WM_SETTINGCHANGE => handle_setting_change(&mut app, lparam),
+        WM_DISPLAYCHANGE => handle_display_change(&mut app),
         WM_CHAR => char::from_u32(wparam.0 as u32)
             .map_or(DeferredWinAction::None, |ch| app.handle_char(ch)),
         WM_MOUSELEAVE => handle_mouse_leave(&mut app),
@@ -143,25 +163,6 @@ fn resize_and_sync(hwnd: HWND, cell: &RefCell<FlyoutApp>, width: f32, height: f3
 
 fn invalidate_hwnd(hwnd: HWND) {
     unsafe { let _ = InvalidateRect(hwnd, None, false); }
-}
-
-fn handle_mouse_leave(app: &mut FlyoutApp) -> DeferredWinAction {
-    app.interaction.tracking_mouse_leave = false;
-    if app.interaction.hovered.take().is_some() {
-        DeferredWinAction::Invalidate
-    } else {
-        DeferredWinAction::None
-    }
-}
-
-fn handle_setting_change(app: &mut FlyoutApp) -> DeferredWinAction {
-    refresh_cached_tray_rect(app.hwnd, TRAY_ICON_UID);
-    app.apps_light = read_windows_apps_light_theme();
-    let sys_light = read_windows_system_light_theme();
-    if let Some(tray) = &mut app.tray {
-        tray.update_theme(sys_light);
-    }
-    app.handle_state_updated()
 }
 
 fn dispatch_input(

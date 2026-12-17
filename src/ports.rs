@@ -33,10 +33,22 @@ pub trait SettingsRepository: Send + Sync {
 pub trait AutostartGateway: Send + Sync {
     fn is_enabled(&self) -> Result<bool, AppError>;
     fn set_enabled(&self, enabled: bool) -> Result<(), AppError>;
+
+    // Etkin kaydı mevcut exe yoluna onarır; yeniden yazıldıysa true döner
+    // Repairs an enabled entry to the current exe path; true when it was rewritten
+    fn repair(&self) -> Result<bool, AppError> {
+        Ok(false)
+    }
 }
 
 // Saat bazlı zamanlayıcıyı deterministik test etmek için saat arayüzü
 // Clock abstraction enabling deterministic tests for the time-of-day scheduler
 pub trait Clock: Send + Sync {
     fn now_hm(&self) -> (u8, u8);
+
+    // Yerel takvim günü; varsayılan sistem tarihidir, testler geçersiz kılar
+    // Local calendar date; defaults to the system date, tests override it
+    fn today(&self) -> chrono::NaiveDate {
+        chrono::Local::now().date_naive()
+    }
 }

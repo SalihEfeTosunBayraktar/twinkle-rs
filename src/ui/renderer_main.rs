@@ -1,4 +1,4 @@
-use crate::model::{MonitorInfo, MonitorStatus};
+use crate::model::{AppError, MonitorInfo, MonitorStatus};
 use crate::ui::d2d_helpers::{draw_rounded_rect, draw_text, fill_circle, fill_rounded_rect};
 use crate::ui::icons::{
     draw_back_arrow, draw_chevron, draw_gear, draw_laptop, draw_link, draw_monitor, draw_refresh,
@@ -55,10 +55,11 @@ fn draw_header_btn(ctx: &RenderCtx<'_>, rect: RectF, target: HitTarget, active: 
     }
 }
 
-pub fn draw_error_banner(ctx: &RenderCtx<'_>, rect: RectF, msg: &str) {
+pub fn draw_error_banner(ctx: &RenderCtx<'_>, rect: RectF, err: &AppError) {
     fill_rounded_rect(ctx.rt, rect, BUTTON_RADIUS, &ctx.brushes.elevated);
     draw_rounded_rect(ctx.rt, rect, BUTTON_RADIUS, 1.0, &ctx.brushes.offline);
-    let text = format!("{}: {msg}", ctx.locale.status.error_prefix);
+    let status = &ctx.locale.status;
+    let text = format!("{}: {}", status.error_prefix, crate::config::localized_error(err, status));
     let inset = RectF::from_xywh(rect.left + 8.0, rect.top, (rect.width() - 16.0).max(20.0), rect.height());
     draw_text(ctx.rt, &text, &ctx.formats.caption_left, inset, &ctx.brushes.offline);
 }

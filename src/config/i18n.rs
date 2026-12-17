@@ -68,6 +68,16 @@ pub struct StatusStrings {
     pub monitor_offline: String,
     pub backend_wmi: String,
     pub backend_ddcci: String,
+    pub internal_display: String,
+    pub unknown_display: String,
+    pub error_config: String,
+    pub error_discovery: String,
+    pub error_brightness_read: String,
+    pub error_brightness_write: String,
+    pub error_invalid_brightness: String,
+    pub error_registry: String,
+    pub error_storage: String,
+    pub error_ui: String,
 }
 
 // Tek bir dil için tam metin paketi / Complete localized string bundle for one language

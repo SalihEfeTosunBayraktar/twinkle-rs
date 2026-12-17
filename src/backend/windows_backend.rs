@@ -11,7 +11,10 @@ use crate::backend::ddc_helpers::MonitorRateLimiter;
 use crate::backend::display_config::query_active_displays;
 use crate::backend::instance_id::instance_ids_match;
 use crate::backend::lcd_ioctl::{read_lcd_brightness, write_lcd_brightness};
-use crate::backend::merge::{internal_gdi_names, merge_discovered_monitors, MonitorRoute};
+use crate::backend::merge::{
+    internal_gdi_names, merge_discovered_monitors, DiscoveredMonitor, MonitorRoute,
+};
+use crate::backend::merge_offline::keep_offline_monitors;
 use crate::backend::wmi_brightness::{query_wmi_brightness, set_wmi_brightness};
 use crate::config::TimingConfig;
 use crate::model::{
@@ -25,6 +28,7 @@ pub struct WindowsDisplayBackend {
     timing: TimingConfig,
     limiter: MonitorRateLimiter,
     routes: RwLock<HashMap<MonitorId, MonitorRoute>>,
+    last_known: RwLock<Vec<DiscoveredMonitor>>,
 }
 
 impl WindowsDisplayBackend {
@@ -34,6 +38,7 @@ impl WindowsDisplayBackend {
             timing,
             limiter,
             routes: RwLock::new(HashMap::new()),
+            last_known: RwLock::new(Vec::new()),
         }
     }
 
@@ -58,6 +63,14 @@ impl WindowsDisplayBackend {
         guard.get(id).cloned()
     }
 
+    // Son listeyi saklar; Offline kayıtlar son bilinen değerlerini sonraki turlara taşır
+    // Stores the latest list; Offline entries carry their last known values forward
+    fn store_last_known(&self, merged: &[DiscoveredMonitor]) {
+        if let Ok(mut guard) = self.last_known.write() {
+            *guard = merged.to_vec();
+        }
+    }
+
     fn store_routes(&self, next_routes: HashMap<MonitorId, MonitorRoute>) {
         if let Ok(mut guard) = self.routes.write() {
             *guard = next_routes;
@@ -75,7 +88,7 @@ impl DisplayBackend for WindowsDisplayBackend {
             }
         };
 
-        let wmi_samples = match query_wmi_brightness() {
+        let wmi_samples = match query_wmi_brightness(self.timing.wmi_timeout_ms) {
             Ok(list) => list,
             Err(err) => {
                 warn!("WMI brightness query failed, will try LCD IOCTL fallback: {err}");
@@ -91,7 +104,10 @@ impl DisplayBackend for WindowsDisplayBackend {
 
         let skip_gdi = internal_gdi_names(&targets);
         let ddc_samples = probe_ddc_monitors(&skip_gdi, &self.timing, &self.limiter);
-        let merged = merge_discovered_monitors(&targets, &wmi_samples, lcd_fallback, &ddc_samples);
+        let mut merged = merge_discovered_monitors(&targets, &wmi_samples, lcd_fallback, &ddc_samples);
+        let previous = self.last_known.read().map(|g| g.clone()).unwrap_or_default();
+        keep_offline_monitors(&targets, &previous, &mut merged);
+        self.store_last_known(&merged);
 
         let mut next_routes = HashMap::with_capacity(merged.len());
         let mut infos = Vec::with_capacity(merged.len());
@@ -106,7 +122,7 @@ impl DisplayBackend for WindowsDisplayBackend {
     fn get_brightness(&self, id: &MonitorId) -> Result<BrightnessLevel, AppError> {
         let route = self.resolve_route(id)?;
         let raw = match route {
-            MonitorRoute::Wmi { instance_name } => read_wmi_or_lcd(&instance_name)?,
+            MonitorRoute::Wmi { instance_name } => read_wmi_or_lcd(&instance_name, self.timing.wmi_timeout_ms)?,
             MonitorRoute::LcdIoctl => read_lcd_brightness()?,
             MonitorRoute::DdcCi { gdi_device_name } => {
                 read_ddc_brightness(&gdi_device_name, &self.timing, &self.limiter)?
@@ -120,7 +136,7 @@ impl DisplayBackend for WindowsDisplayBackend {
         let value = level.value();
         match route {
             MonitorRoute::Wmi { instance_name } => {
-                if let Err(wmi_err) = set_wmi_brightness(&instance_name, value) {
+                if let Err(wmi_err) = set_wmi_brightness(&instance_name, value, self.timing.wmi_timeout_ms) {
                     warn!("WMI write failed for '{instance_name}', trying LCD IOCTL: {wmi_err}");
                     write_lcd_brightness(value).map_err(|_| wmi_err)?;
                 }
@@ -158,8 +174,8 @@ impl DisplayBackend for WindowsDisplayBackend {
     }
 }
 
-fn read_wmi_or_lcd(instance_name: &str) -> Result<u8, AppError> {
-    if let Ok(samples) = query_wmi_brightness() {
+fn read_wmi_or_lcd(instance_name: &str, timeout_ms: u32) -> Result<u8, AppError> {
+    if let Ok(samples) = query_wmi_brightness(timeout_ms) {
         if let Some(found) = samples.into_iter().find(|s| {
             s.instance_name.eq_ignore_ascii_case(instance_name)
                 || instance_ids_match(&s.instance_name, instance_name)
@@ -171,41 +187,5 @@ fn read_wmi_or_lcd(instance_name: &str) -> Result<u8, AppError> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::config::AppConfig;
-
-    const EMBEDDED_APP_TOML: &str = include_str!("../../config/app.toml");
-
-    // Salt okunur canlı donanım doğrulama testi (parlaklığı değiştirmez)
-    // Read-only live hardware probe test (does not modify display brightness)
-    #[test]
-    #[ignore = "live Windows hardware smoke test; run with -- --ignored --nocapture"]
-    fn live_hardware_probe_discovers_monitors_read_only() {
-        let cfg = AppConfig::from_toml_str(EMBEDDED_APP_TOML).expect("valid embedded app.toml");
-        let backend = WindowsDisplayBackend::new(cfg.timing);
-        let monitors = backend
-            .discover_monitors()
-            .expect("discover_monitors should succeed on Windows host");
-
-        println!("Discovered {} monitor(s):", monitors.len());
-        for mon in &monitors {
-            let live_read = backend
-                .get_brightness(&mon.id)
-                .expect("read-only get_brightness should succeed");
-            println!(
-                "  - id={} | name={} | backend={:?} | internal={} | discovered={}% | live_read={}%",
-                mon.id,
-                mon.name,
-                mon.backend,
-                mon.is_internal,
-                mon.brightness.value(),
-                live_read.value()
-            );
-        }
-        assert!(
-            !monitors.is_empty(),
-            "expected at least one active monitor on host"
-        );
-    }
-}
+#[path = "windows_backend_tests.rs"]
+mod tests;

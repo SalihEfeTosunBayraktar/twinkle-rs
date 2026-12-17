@@ -12,7 +12,7 @@ use crate::service::test_mocks::{
 use crate::service::{BrightnessCoordinator, TimeOfDayScheduler};
 use crate::ui::state::UiCommand;
 use crate::ui::tray_wheel::{
-    accumulate_wheel_delta, clamp_utf16, cycle_tray_target, format_tray_tooltip, pack_tray_wheel,
+    accumulate_wheel_delta, clamp_utf16, cycle_tray_target, format_tray_tooltip, is_wheel_burst_start, pack_tray_wheel,
     point_in_rect, resolve_tray_wheel_command, unpack_tray_wheel, TRAY_TIP_MAX_UTF16, WHEEL_DELTA,
 };
 use crate::ui::worker_commands::execute_command;
@@ -194,4 +194,13 @@ fn accumulate_wheel_delta_handles_sub_notches_remainders_and_reversals() {
     assert_eq!(acc.load(Ordering::Relaxed), -40);
     assert_eq!(accumulate_wheel_delta(&acc, 0), 0);
     assert_eq!(acc.load(Ordering::Relaxed), -40);
+}
+
+#[test]
+fn wheel_burst_starts_after_idle_gap_only() {
+    let t0 = std::time::Instant::now();
+    let later = |ms| t0 + std::time::Duration::from_millis(ms);
+    assert!(is_wheel_burst_start(None, t0, 2000));
+    assert!(!is_wheel_burst_start(Some(t0), later(300), 2000));
+    assert!(is_wheel_burst_start(Some(t0), later(2000), 2000));
 }

@@ -1,5 +1,6 @@
 use serde::Deserialize;
 
+use crate::config::osd_config::OsdThemeMetrics;
 use crate::model::AppError;
 
 // Hex renk çözümleme sabitleri / Hex color parsing constants
@@ -115,6 +116,8 @@ struct RawThemeConfig {
     icon_size: f32,
     font_sizes: FontSizes,
     slider: SliderMetrics,
+    #[serde(default)]
+    osd: OsdThemeMetrics,
     light: RawPalette,
     dark: RawPalette,
 }
@@ -168,6 +171,7 @@ pub struct ThemeConfig {
     pub icon_size: f32,
     pub font_sizes: FontSizes,
     pub slider: SliderMetrics,
+    pub osd: OsdThemeMetrics,
     pub light: ThemePalette,
     pub dark: ThemePalette,
 }
@@ -195,6 +199,7 @@ impl ThemeConfig {
             icon_size: raw.icon_size,
             font_sizes: raw.font_sizes,
             slider: raw.slider,
+            osd: raw.osd,
             light: ThemePalette::try_from_raw(&raw.light)?,
             dark: ThemePalette::try_from_raw(&raw.dark)?,
         })

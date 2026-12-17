@@ -5,17 +5,46 @@ use windows::Win32::Graphics::Gdi::{
     CreateBitmap, CreateDIBSection, DeleteObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
     DIB_RGB_COLORS, HBITMAP, HDC,
 };
-use windows::Win32::UI::WindowsAndMessaging::{CreateIconIndirect, HICON, ICONINFO};
+use windows::Win32::UI::HiDpi::{GetDpiForSystem, GetSystemMetricsForDpi};
+use windows::Win32::UI::WindowsAndMessaging::{CreateIconIndirect, HICON, ICONINFO, SM_CXSMICON};
 
 use crate::config::RgbaColor;
 use crate::model::AppError;
+use crate::ui::osd::monitor_work_and_dpi;
+use crate::ui::tray_rect::load_cached_tray_rect;
 
-const ICON_SIZE: i32 = 32;
+// Çizim parametreleri bu referans boyutta tanımlıdır ve istenen boyuta ölçeklenir
+// Sun geometry is authored at this reference size and scaled to the requested size
+const REFERENCE_SIZE: f32 = 32.0;
+const RING_RADIUS: f32 = 5.8;
+const RING_HALF_WIDTH: f32 = 1.35;
+const RAY_INNER: f32 = 9.2;
+const RAY_OUTER: f32 = 13.4;
+const RAY_HALF_WIDTH: f32 = 1.25;
+const RAY_COUNT: u32 = 8;
 
-// 32x32 ARGB güneş simgesi üretir (ön plan rengi tema yapılandırmasından gelir)
-// Rasterizes a crisp 32x32 ARGB vector sun HICON using the configured theme foreground color
-pub fn create_sun_icon(fg_color: RgbaColor) -> Result<HICON, AppError> {
-    let bmi = build_dib_header();
+// Verilen DPI için sistem küçük simge boyutu (SM_CXSMICON) / System small-icon size at the given DPI
+pub fn small_icon_size(dpi: u32) -> i32 {
+    // SAFETY: Plain metrics query.
+    let px = unsafe { GetSystemMetricsForDpi(SM_CXSMICON, dpi) };
+    if px > 0 { px } else { REFERENCE_SIZE as i32 }
+}
+
+// Tepsi simgesinin bulunduğu monitörün DPI'ına göre simge boyutu; simge bilinmiyorsa sistem DPI'ı
+// Icon size for the DPI of the monitor hosting the tray icon; system DPI when the icon rect is unknown
+pub fn tray_icon_size_px() -> i32 {
+    let dpi = match load_cached_tray_rect() {
+        Some(rect) => monitor_work_and_dpi(rect).1 as u32,
+        // SAFETY: Plain DPI query.
+        None => unsafe { GetDpiForSystem() },
+    };
+    small_icon_size(dpi)
+}
+
+// `size` x `size` ARGB güneş simgesi üretir (ön plan rengi tema yapılandırmasından gelir)
+// Rasterizes a crisp `size` x `size` ARGB vector sun HICON using the configured theme foreground color
+pub fn create_sun_icon(fg_color: RgbaColor, size: i32) -> Result<HICON, AppError> {
+    let bmi = build_dib_header(size);
     let mut bits: *mut c_void = std::ptr::null_mut();
     // SAFETY: Creates a top-down 32bpp DIB section and fills it with premultiplied BGRA pixels.
     let color_bmp: HBITMAP = unsafe {
@@ -29,19 +58,19 @@ pub fn create_sun_icon(fg_color: RgbaColor) -> Result<HICON, AppError> {
         return Err(AppError::Ui("CreateDIBSection returned null pixel buffer".into()));
     }
 
-    let pixel_count = (ICON_SIZE * ICON_SIZE) as usize;
+    let pixel_count = (size * size) as usize;
     let pixels = unsafe { std::slice::from_raw_parts_mut(bits.cast::<u32>(), pixel_count) };
     let (r, g, b, _) = fg_color.to_u8_tuple();
-    rasterize_sun_pixels(pixels, (r, g, b));
-    create_icon_from_dib(color_bmp)
+    rasterize_sun_pixels(pixels, size, (r, g, b));
+    create_icon_from_dib(color_bmp, size)
 }
 
-fn build_dib_header() -> BITMAPINFO {
+fn build_dib_header(size: i32) -> BITMAPINFO {
     BITMAPINFO {
         bmiHeader: BITMAPINFOHEADER {
             biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
-            biWidth: ICON_SIZE,
-            biHeight: -ICON_SIZE,
+            biWidth: size,
+            biHeight: -size,
             biPlanes: 1,
             biBitCount: 32,
             biCompression: BI_RGB.0,
@@ -51,8 +80,8 @@ fn build_dib_header() -> BITMAPINFO {
     }
 }
 
-fn create_icon_from_dib(color_bmp: HBITMAP) -> Result<HICON, AppError> {
-    let mask_bmp = unsafe { CreateBitmap(ICON_SIZE, ICON_SIZE, 1, 1, None) };
+fn create_icon_from_dib(color_bmp: HBITMAP, size: i32) -> Result<HICON, AppError> {
+    let mask_bmp = unsafe { CreateBitmap(size, size, 1, 1, None) };
     let info = ICONINFO {
         fIcon: true.into(),
         xHotspot: 0,
@@ -69,40 +98,35 @@ fn create_icon_from_dib(color_bmp: HBITMAP) -> Result<HICON, AppError> {
     hicon
 }
 
-fn rasterize_sun_pixels(pixels: &mut [u32], (r, g, b): (u8, u8, u8)) {
-    let center = (ICON_SIZE as f32 - 1.0) * 0.5;
-    for y in 0..ICON_SIZE {
-        for x in 0..ICON_SIZE {
-            let dx = x as f32 - center;
-            let dy = y as f32 - center;
-            let mut alpha = ring_coverage(dx.hypot(dy), 5.8, 1.35);
-            for ray in 0..8 {
-                let angle = TAU * (ray as f32 / 8.0);
-                let ray_a = segment_coverage(dx, dy, angle.cos(), angle.sin(), 9.2, 13.4, 1.25);
+fn rasterize_sun_pixels(pixels: &mut [u32], size: i32, (r, g, b): (u8, u8, u8)) {
+    let scale = size as f32 / REFERENCE_SIZE;
+    let center = (size as f32 - 1.0) * 0.5;
+    for y in 0..size {
+        for x in 0..size {
+            let dx = (x as f32 - center) / scale;
+            let dy = (y as f32 - center) / scale;
+            let mut alpha = ring_coverage(dx.hypot(dy), RING_RADIUS, RING_HALF_WIDTH, scale);
+            for ray in 0..RAY_COUNT {
+                let angle = TAU * (ray as f32 / RAY_COUNT as f32);
+                let ray_a = segment_coverage(dx, dy, angle.cos(), angle.sin(), scale);
                 alpha = alpha.max(ray_a);
             }
-            pixels[(y * ICON_SIZE + x) as usize] = pack_premultiplied_bgra(r, g, b, alpha);
+            pixels[(y * size + x) as usize] = pack_premultiplied_bgra(r, g, b, alpha);
         }
     }
 }
 
-fn ring_coverage(dist: f32, radius: f32, half_width: f32) -> f32 {
-    (half_width + 0.6 - (dist - radius).abs()).clamp(0.0, 1.0)
+// Kapsama, referans birimlerinde hesaplanır; kenar yumuşatma piksel başına sabit kalır
+// Coverage is computed in reference units; the anti-alias edge stays about one output pixel wide
+fn ring_coverage(dist: f32, radius: f32, half_width: f32, scale: f32) -> f32 {
+    ((half_width - (dist - radius).abs()) * scale + 0.5).clamp(0.0, 1.0)
 }
 
-fn segment_coverage(
-    dx: f32,
-    dy: f32,
-    ux: f32,
-    uy: f32,
-    t_min: f32,
-    t_max: f32,
-    half_w: f32,
-) -> f32 {
-    let clamped = (dx * ux + dy * uy).clamp(t_min, t_max);
+fn segment_coverage(dx: f32, dy: f32, ux: f32, uy: f32, scale: f32) -> f32 {
+    let clamped = (dx * ux + dy * uy).clamp(RAY_INNER, RAY_OUTER);
     let px = dx - clamped * ux;
     let py = dy - clamped * uy;
-    (half_w + 0.5 - px.hypot(py)).clamp(0.0, 1.0)
+    ((RAY_HALF_WIDTH - px.hypot(py)) * scale + 0.5).clamp(0.0, 1.0)
 }
 
 fn pack_premultiplied_bgra(r: u8, g: u8, b: u8, alpha: f32) -> u32 {
@@ -111,4 +135,42 @@ fn pack_premultiplied_bgra(r: u8, g: u8, b: u8, alpha: f32) -> u32 {
     let pg = (u32::from(g) * a) / 255;
     let pb = (u32::from(b) * a) / 255;
     (a << 24) | (pr << 16) | (pg << 8) | pb
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn render(size: i32) -> Vec<u32> {
+        let mut px = vec![0u32; (size * size) as usize];
+        rasterize_sun_pixels(&mut px, size, (255, 255, 255));
+        px
+    }
+
+    fn covered(px: &[u32]) -> usize {
+        px.iter().filter(|p| (**p >> 24) > 0).count()
+    }
+
+    #[test]
+    fn every_dpi_size_produces_a_sun_that_fits_inside_the_bitmap() {
+        for size in [16, 20, 24, 32, 40, 48] {
+            let px = render(size);
+            assert_eq!(px.len(), (size * size) as usize);
+            assert!(covered(&px) > (size * size / 10) as usize, "size {size} too empty");
+            let edge: Vec<u32> = (0..size).map(|i| px[i as usize]).collect();
+            assert!(edge.iter().all(|p| (p >> 24) < 0x80), "size {size} clipped at top edge");
+        }
+    }
+
+    #[test]
+    fn covered_area_scales_with_the_square_of_the_size() {
+        let (small, big) = (covered(&render(16)) as f32, covered(&render(32)) as f32);
+        assert!((big / small - 4.0).abs() < 1.0, "ratio {}", big / small);
+    }
+
+    #[test]
+    fn small_icon_size_is_positive_and_grows_with_dpi() {
+        assert!(small_icon_size(96) >= 16);
+        assert!(small_icon_size(192) > small_icon_size(96));
+    }
 }

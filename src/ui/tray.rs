@@ -1,5 +1,5 @@
 use windows::core::PCWSTR;
-use windows::Win32::Foundation::{HWND, POINT};
+use windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
 use windows::Win32::UI::Shell::{
     Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY,
     NOTIFYICONDATAW,
@@ -7,12 +7,12 @@ use windows::Win32::UI::Shell::{
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, DestroyIcon, DestroyMenu, GetCursorPos, SetForegroundWindow,
     TrackPopupMenuEx, HICON, HMENU, MF_SEPARATOR, MF_STRING, TPM_BOTTOMALIGN, TPM_RIGHTALIGN,
-    TPM_RIGHTBUTTON, WM_APP,
+    TPM_RIGHTBUTTON, WM_APP, WM_NULL, PostMessageW,
 };
 
 use crate::config::{LocaleBundle, RgbaColor, ThemeConfig};
 use crate::model::AppError;
-use crate::ui::tray_icon_art::create_sun_icon;
+use crate::ui::tray_icon_art::{create_sun_icon, tray_icon_size_px};
 use crate::ui::tray_wheel::{clamp_utf16, TRAY_TIP_MAX_UTF16};
 
 // Tepsi simgesi geri çağırım iletisi ve menü komut kimlikleri
@@ -46,7 +46,7 @@ impl TrayIcon {
     ) -> Result<Self, AppError> {
         let light_fg = theme.light.text_primary;
         let dark_fg = theme.dark.text_primary;
-        let hicon = create_sun_icon(if light_taskbar { light_fg } else { dark_fg })?;
+        let hicon = create_sun_icon(if light_taskbar { light_fg } else { dark_fg }, tray_icon_size_px())?;
         let clamped_tip = clamp_utf16(tooltip, TRAY_TIP_MAX_UTF16);
         let data = build_notify_data(hwnd, hicon, &clamped_tip);
         // SAFETY: data is properly initialized with cbSize and valid HWND/HICON.
@@ -88,11 +88,22 @@ impl TrayIcon {
         }
     }
 
-    // Görev çubuğu teması değiştiğinde yüksek kontrastlı yeni güneş simgesi üretir
-    // Rebuilds high-contrast sun HICON when Windows taskbar light/dark theme changes
-    pub fn update_theme(&mut self, light_taskbar: bool) {
+    // Explorer yeniden başladıktan sonra simgeyi kabuğa yeniden ekler; zaten varsa değiştirir
+    // Re-registers the icon with a restarted shell; falls back to modify if it still exists
+    pub fn re_add(&mut self) -> bool {
+        let data = build_notify_data(self.hwnd, self.hicon, &self.tooltip);
+        // SAFETY: data is fully initialized with our own HWND/HICON.
+        let ok = unsafe { Shell_NotifyIconW(NIM_ADD, &data) }.as_bool()
+            || unsafe { Shell_NotifyIconW(NIM_MODIFY, &data) }.as_bool();
+        self.installed = ok;
+        ok
+    }
+
+    // Görev çubuğu teması veya DPI değiştiğinde simgeyi güncel renk ve boyutta yeniden üretir
+    // Rebuilds the sun HICON at the current color and DPI-correct size (theme or DPI change)
+    pub fn rebuild_icon(&mut self, light_taskbar: bool) {
         let fg = if light_taskbar { self.light_fg } else { self.dark_fg };
-        let Ok(next_icon) = create_sun_icon(fg) else {
+        let Ok(next_icon) = create_sun_icon(fg, tray_icon_size_px()) else {
             return;
         };
         let data = build_notify_data(self.hwnd, next_icon, &self.tooltip);
@@ -165,6 +176,9 @@ pub fn show_context_menu(hwnd: HWND, locale: &LocaleBundle, linked: bool) {
             hwnd,
             None,
         );
+        // Menü dışı tıklamada menünün kapanmasını güvenceye alır (TrackPopupMenu belgesi)
+        // Ensures the menu dismisses on an outside click (documented TrackPopupMenu requirement)
+        let _ = PostMessageW(hwnd, WM_NULL, WPARAM(0), LPARAM(0));
         let _ = DestroyMenu(menu);
     }
 }

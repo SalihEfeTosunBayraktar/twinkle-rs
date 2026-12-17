@@ -6,6 +6,7 @@ use tracing::error;
 use tracing_subscriber::EnvFilter;
 
 use twinkle_rs::config::ConfigBundle;
+use twinkle_rs::fatal_log::log_fatal;
 use twinkle_rs::ui::{run_app, run_probe};
 
 const PROBE_FLAG: &str = "--probe";
@@ -17,6 +18,7 @@ fn main() {
         Ok(b) => b,
         Err(err) => {
             error!(error = %err, "failed to load application configuration");
+            log_fatal(&format!("failed to load application configuration: {err}"));
             std::process::exit(1);
         }
     };
@@ -30,6 +32,7 @@ fn main() {
 
     if let Err(err) = result {
         error!(error = %err, "application terminated with error");
+        log_fatal(&format!("application terminated with error: {err}"));
         std::process::exit(1);
     }
 }

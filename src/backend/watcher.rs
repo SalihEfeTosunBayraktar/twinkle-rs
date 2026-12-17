@@ -1,5 +1,5 @@
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicIsize, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
@@ -9,7 +9,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, GetMessageW, PostMessageW, TranslateMessage, MSG, WM_CLOSE,
 };
 
-use crate::backend::watcher_win32::{create_hidden_window, register_notifications, WatcherState};
+use crate::backend::watcher_win32::{
+    create_hidden_window, current_topology_hash, register_notifications, WatcherState,
+};
 use crate::model::AppError;
 
 // Ekran tak-çıkar veya uyku/uyanma sonrası yayılan topoloji olayı
@@ -90,6 +92,7 @@ fn run_watcher_loop(
     let state = Box::new(WatcherState {
         sender,
         debounce_ms,
+        topology: AtomicU64::new(current_topology_hash().unwrap_or_default()),
     });
     let state_ptr = Box::into_raw(state);
 

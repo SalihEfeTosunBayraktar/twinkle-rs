@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use crate::backend::ddc_ci::DdcMonitorSample;
 use crate::backend::display_config::DisplayTargetInfo;
+use crate::backend::fallback_names::internal_display_name;
 use crate::backend::instance_id::{instance_ids_match, resolve_display_name};
 use crate::backend::wmi_brightness::WmiBrightnessSample;
 use crate::model::{
@@ -122,7 +123,7 @@ fn append_lcd_fallback(
             }
             (target.normalized_id.clone(), target.friendly_name.clone())
         }
-        None => ("INTERNAL\\LCD".to_string(), "Internal Display".to_string()),
+        None => ("INTERNAL\\LCD".to_string(), internal_display_name()),
     };
 
     if !seen_ids.insert(id_str.clone()) {

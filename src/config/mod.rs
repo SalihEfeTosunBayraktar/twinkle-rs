@@ -1,5 +1,8 @@
 pub mod app_config;
 pub mod i18n;
+mod i18n_errors;
+pub mod osd_config;
+pub mod shell_config;
 pub mod theme_config;
 
 #[cfg(test)]
@@ -10,10 +13,15 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub use app_config::{AppConfig, AppMetaConfig, BrightnessConfig, TimingConfig, UiConfig};
+pub use i18n_errors::localized_error;
+pub use osd_config::{OsdConfig, OsdThemeMetrics};
+pub use shell_config::ShellConfig;
 pub use i18n::{
     AppStrings, FlyoutStrings, LocaleBundle, Locales, SettingsStrings, StatusStrings, TrayStrings,
 };
 pub use theme_config::{FontSizes, RgbaColor, SliderMetrics, ThemeConfig, ThemePalette};
+
+use tracing::warn;
 
 use crate::model::AppError;
 
@@ -46,17 +54,12 @@ impl ConfigBundle {
     // Önce gömülü varsayılanları yükler, ardından sırayla disk dizinlerinden geçersiz kılar
     // Loads embedded defaults first, then applies overrides from disk directories in order
     pub fn load_with_overrides(override_dirs: &[PathBuf]) -> Result<Self, AppError> {
-        let app_src = read_override_or_default(override_dirs, APP_FILE, DEFAULT_APP_TOML)?;
-        let theme_src = read_override_or_default(override_dirs, THEME_FILE, DEFAULT_THEME_TOML)?;
-        let tr_src = read_override_or_default(override_dirs, TR_LOCALE_REL, DEFAULT_TR_TOML)?;
-        let en_src = read_override_or_default(override_dirs, EN_LOCALE_REL, DEFAULT_EN_TOML)?;
-
         Ok(Self {
-            app: AppConfig::from_toml_str(&app_src)?,
-            theme: ThemeConfig::from_toml_str(&theme_src)?,
+            app: load_section(override_dirs, APP_FILE, DEFAULT_APP_TOML, AppConfig::from_toml_str)?,
+            theme: load_section(override_dirs, THEME_FILE, DEFAULT_THEME_TOML, ThemeConfig::from_toml_str)?,
             locales: Locales {
-                tr: LocaleBundle::from_toml_str(&tr_src)?,
-                en: LocaleBundle::from_toml_str(&en_src)?,
+                tr: load_section(override_dirs, TR_LOCALE_REL, DEFAULT_TR_TOML, LocaleBundle::from_toml_str)?,
+                en: load_section(override_dirs, EN_LOCALE_REL, DEFAULT_EN_TOML, LocaleBundle::from_toml_str)?,
             },
         })
     }
@@ -79,6 +82,24 @@ impl ConfigBundle {
             );
         }
         Self::load_with_overrides(&dirs)
+    }
+}
+
+// Geçersiz veya okunamayan geçersiz kılma dosyasını günlüğe yazıp gömülü varsayılana döner
+// Logs and falls back to the embedded default when an override is unreadable or malformed
+fn load_section<T>(
+    override_dirs: &[PathBuf],
+    relative_path: &str,
+    default_content: &str,
+    parse: fn(&str) -> Result<T, AppError>,
+) -> Result<T, AppError> {
+    let source = read_override_or_default(override_dirs, relative_path, default_content);
+    match source.and_then(|src| parse(&src)) {
+        Ok(value) => Ok(value),
+        Err(err) => {
+            warn!(file = relative_path, error = %err, "invalid config override; using embedded default");
+            parse(default_content)
+        }
     }
 }
 
@@ -125,5 +146,17 @@ mod tests {
         let _ = fs::remove_dir_all(&temp_dir);
 
         assert_eq!(bundle.app.ui.flyout_width, 420);
+    }
+
+    #[test]
+    fn malformed_override_falls_back_to_embedded_default() {
+        let temp_dir = env::temp_dir().join("twinkle_rs_config_malformed_test");
+        let _ = fs::create_dir_all(&temp_dir);
+        fs::write(temp_dir.join(APP_FILE), "this is = = not toml").unwrap();
+
+        let bundle = ConfigBundle::load_with_overrides(std::slice::from_ref(&temp_dir)).unwrap();
+        let _ = fs::remove_dir_all(&temp_dir);
+
+        assert_eq!(bundle.app.app.app_name, "twinkle-rs");
     }
 }

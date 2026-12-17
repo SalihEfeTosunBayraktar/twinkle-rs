@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use crate::config::LocaleBundle;
 use crate::model::MonitorInfo;
 use crate::ui::state::UiCommand;
@@ -84,4 +86,10 @@ pub fn resolve_tray_wheel_command(
         }
         None => Some(UiCommand::StepAll(delta)),
     }
+}
+
+// Tekerlek serisinin başı: ilk adım ya da son adımdan beri `idle_ms` geçmiş olması
+// Start of a wheel burst: the first step ever, or `idle_ms` elapsed since the previous step
+pub fn is_wheel_burst_start(last_step: Option<Instant>, now: Instant, idle_ms: u64) -> bool {
+    last_step.is_none_or(|t| now.saturating_duration_since(t) >= Duration::from_millis(idle_ms))
 }

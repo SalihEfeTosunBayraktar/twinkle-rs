@@ -1,4 +1,4 @@
-use windows::core::{BSTR, PCWSTR, VARIANT};
+use windows::core::{IUnknown, Interface, BSTR, PCWSTR, VARIANT};
 use windows::Win32::Foundation::RPC_E_CHANGED_MODE;
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoSetProxyBlanket, CoUninitialize, CLSCTX_INPROC_SERVER,
@@ -7,7 +7,7 @@ use windows::Win32::System::Com::{
 use windows::Win32::System::Variant::VT_UI1;
 use windows::Win32::System::Wmi::{
     IEnumWbemClassObject, IWbemClassObject, IWbemLocator, IWbemServices, WbemLocator,
-    WBEM_FLAG_FORWARD_ONLY, WBEM_FLAG_RETURN_IMMEDIATELY, WBEM_INFINITE,
+    WBEM_FLAG_FORWARD_ONLY, WBEM_FLAG_RETURN_IMMEDIATELY,
 };
 
 use crate::model::AppError;
@@ -75,10 +75,21 @@ pub(crate) fn connect_wmi_root() -> Result<IWbemServices, AppError> {
     }
     .map_err(|err| AppError::DisplayDiscovery(format!("WMI ConnectServer failed: {err}")))?;
 
-    // SAFETY: Sets impersonation level required by WMI service calls.
+    apply_proxy_blanket(&services)?;
+
+    Ok(services)
+}
+
+// Servis veya numaralandırıcı proxy'sine kimliğe bürünme seviyesini uygular
+// Applies the impersonation blanket to a WMI service or enumerator proxy
+fn apply_proxy_blanket<T: Interface>(proxy: &T) -> Result<(), AppError> {
+    let unknown: IUnknown = proxy
+        .cast()
+        .map_err(|err| AppError::DisplayDiscovery(format!("proxy QueryInterface failed: {err}")))?;
+    // SAFETY: proxy is a live COM interface on this thread; blanket values are the standard WMI set.
     unsafe {
         CoSetProxyBlanket(
-            &services,
+            &unknown,
             RPC_C_AUTHN_WINNT,
             RPC_C_AUTHZ_NONE,
             None,
@@ -88,9 +99,7 @@ pub(crate) fn connect_wmi_root() -> Result<IWbemServices, AppError> {
             EOAC_NONE,
         )
     }
-    .map_err(|err| AppError::DisplayDiscovery(format!("CoSetProxyBlanket failed: {err}")))?;
-
-    Ok(services)
+    .map_err(|err| AppError::DisplayDiscovery(format!("CoSetProxyBlanket failed: {err}")))
 }
 
 // İleri yönlü salt okunur WQL sorgusu çalıştırır
@@ -100,7 +109,7 @@ pub(crate) fn exec_wql(
     query: &str,
 ) -> Result<IEnumWbemClassObject, AppError> {
     // SAFETY: Valid COM service interface and WQL query strings.
-    unsafe {
+    let enumerator = unsafe {
         services.ExecQuery(
             &BSTR::from("WQL"),
             &BSTR::from(query),
@@ -108,18 +117,24 @@ pub(crate) fn exec_wql(
             None,
         )
     }
-    .map_err(|err| AppError::DisplayDiscovery(format!("WMI ExecQuery failed: {err}")))
+    .map_err(|err| AppError::DisplayDiscovery(format!("WMI ExecQuery failed: {err}")))?;
+    apply_proxy_blanket(&enumerator)?;
+    Ok(enumerator)
 }
 
-// WMI numaralandırıcısındaki tüm satırları güvenli biçimde toplar
-// Drains all IWbemClassObject rows from a WMI enumerator
-pub(crate) fn collect_wmi_objects(enumerator: &IEnumWbemClassObject) -> Vec<IWbemClassObject> {
+// WMI numaralandırıcısındaki tüm satırları sınırlı beklemeyle toplar
+// Drains all IWbemClassObject rows from a WMI enumerator with a bounded wait
+pub(crate) fn collect_wmi_objects(
+    enumerator: &IEnumWbemClassObject,
+    timeout_ms: u32,
+) -> Vec<IWbemClassObject> {
+    let timeout = i32::try_from(timeout_ms).unwrap_or(i32::MAX);
     let mut rows = Vec::new();
     loop {
         let mut batch: [Option<IWbemClassObject>; 1] = [None];
         let mut returned = 0u32;
         // SAFETY: Single-element slice matches the buffer count passed to Next.
-        let hr = unsafe { enumerator.Next(WBEM_INFINITE, &mut batch, &mut returned) };
+        let hr = unsafe { enumerator.Next(timeout, &mut batch, &mut returned) };
         if returned == 0 || hr.is_err() {
             break;
         }

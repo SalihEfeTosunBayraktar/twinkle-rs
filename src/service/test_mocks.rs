@@ -3,9 +3,11 @@ use std::sync::{Arc, Mutex};
 
 use crate::config::AppConfig;
 use crate::model::{
-    AppError, BrightnessLevel, MonitorBackend, MonitorId, MonitorInfo, MonitorStatus, UserSettings,
+    AppError, BrightnessLevel, MonitorBackend, MonitorId, MonitorInfo, MonitorStatus,
 };
-use crate::ports::{AutostartGateway, Clock, DisplayBackend, SettingsRepository};
+use crate::ports::DisplayBackend;
+
+pub use super::test_mocks_ports::{MockAutostart, MockClock, MockSettingsRepo};
 
 const TEST_APP_TOML: &str = include_str!("../../config/app.toml");
 
@@ -122,96 +124,5 @@ impl DisplayBackend for MockBackend {
         }
         self.contrast_writes.lock().unwrap().push((id.clone(), level.value()));
         Ok(())
-    }
-}
-
-pub struct MockSettingsRepo {
-    stored: Mutex<UserSettings>,
-    save_count: Mutex<usize>,
-}
-
-impl MockSettingsRepo {
-    pub fn new(initial: UserSettings) -> Arc<Self> {
-        Arc::new(Self {
-            stored: Mutex::new(initial),
-            save_count: Mutex::new(0),
-        })
-    }
-
-    pub fn saved(&self) -> UserSettings {
-        self.stored.lock().unwrap().clone()
-    }
-
-    pub fn saves(&self) -> usize {
-        *self.save_count.lock().unwrap()
-    }
-}
-
-impl SettingsRepository for MockSettingsRepo {
-    fn load(&self) -> Result<UserSettings, AppError> {
-        Ok(self.stored.lock().unwrap().clone())
-    }
-
-    fn save(&self, settings: &UserSettings) -> Result<(), AppError> {
-        *self.stored.lock().unwrap() = settings.clone();
-        *self.save_count.lock().unwrap() += 1;
-        Ok(())
-    }
-}
-
-pub struct MockAutostart {
-    enabled: Mutex<bool>,
-    fail_query: bool,
-}
-
-impl MockAutostart {
-    pub fn new() -> Arc<Self> {
-        Self::with_enabled(false)
-    }
-
-    pub fn with_enabled(enabled: bool) -> Arc<Self> {
-        Arc::new(Self {
-            enabled: Mutex::new(enabled),
-            fail_query: false,
-        })
-    }
-
-    pub fn failing_query() -> Arc<Self> {
-        Arc::new(Self {
-            enabled: Mutex::new(false),
-            fail_query: true,
-        })
-    }
-
-    pub fn enabled(&self) -> bool {
-        *self.enabled.lock().unwrap()
-    }
-}
-
-impl AutostartGateway for MockAutostart {
-    fn is_enabled(&self) -> Result<bool, AppError> {
-        if self.fail_query {
-            return Err(AppError::Registry("simulated registry error".into()));
-        }
-        Ok(*self.enabled.lock().unwrap())
-    }
-
-    fn set_enabled(&self, enabled: bool) -> Result<(), AppError> {
-        *self.enabled.lock().unwrap() = enabled;
-        Ok(())
-    }
-}
-
-pub struct MockClock(Mutex<(u8, u8)>);
-
-impl MockClock {
-    pub fn new(hour: u8, minute: u8) -> Arc<Self> {
-        Arc::new(Self(Mutex::new((hour, minute))))
-    }
-}
-
-impl Clock for MockClock {
-    fn now_hm(&self) -> (u8, u8) {
-        *self.0.lock().unwrap()
     }
 }

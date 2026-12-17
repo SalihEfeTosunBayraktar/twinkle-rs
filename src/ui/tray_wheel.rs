@@ -1,19 +1,20 @@
 use std::ffi::c_void;
-use std::mem::size_of;
-use std::sync::atomic::{AtomicBool, AtomicI32, AtomicIsize, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicI32, AtomicIsize, AtomicU32, Ordering};
 
-use windows::core::GUID;
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL};
-use windows::Win32::UI::Shell::{Shell_NotifyIconGetRect, NOTIFYICONIDENTIFIER};
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, PostMessageW, SetWindowsHookExW, UnhookWindowsHookEx, HHOOK, MSLLHOOKSTRUCT,
     WH_MOUSE_LL, WM_APP, WM_MOUSEWHEEL,
 };
 
 use crate::model::AppError;
+use crate::ui::tray_rect::invalidate_cached_tray_rect;
+pub use crate::ui::tray_rect::{load_cached_tray_rect, point_in_rect, refresh_cached_tray_rect};
+use crate::ui::tray_window_class::is_tray_window_at;
 pub use crate::ui::tray_wheel_logic::{
-    clamp_utf16, cycle_tray_target, format_tray_tooltip, resolve_tray_wheel_command,
+    clamp_utf16, cycle_tray_target, format_tray_tooltip, is_wheel_burst_start,
+    resolve_tray_wheel_command,
     TRAY_TIP_MAX_UTF16,
 };
 
@@ -38,11 +39,6 @@ const NO_EXPLICIT_INDEX: isize = -1;
 // Kanca geri çağırımında sıfır-IPC kontrol için pencere, dikdörtgen ve tekerlek atomikleri
 // Lock-free atomics for zero-IPC hit testing and wheel accumulation inside WH_MOUSE_LL
 static HOOK_TARGET_HWND: AtomicIsize = AtomicIsize::new(0);
-static TRAY_RECT_LEFT: AtomicI32 = AtomicI32::new(0);
-static TRAY_RECT_TOP: AtomicI32 = AtomicI32::new(0);
-static TRAY_RECT_RIGHT: AtomicI32 = AtomicI32::new(0);
-static TRAY_RECT_BOTTOM: AtomicI32 = AtomicI32::new(0);
-static TRAY_RECT_VALID: AtomicBool = AtomicBool::new(false);
 static WHEEL_ACCUMULATOR: AtomicI32 = AtomicI32::new(0);
 static WHEEL_LAST_TIME: AtomicU32 = AtomicU32::new(0);
 
@@ -81,56 +77,9 @@ impl Drop for TrayWheelHook {
 
 fn clear_hook_state() {
     HOOK_TARGET_HWND.store(0, Ordering::Release);
-    TRAY_RECT_VALID.store(false, Ordering::Release);
+    invalidate_cached_tray_rect();
     WHEEL_ACCUMULATOR.store(0, Ordering::Release);
     WHEEL_LAST_TIME.store(0, Ordering::Release);
-}
-
-// Yalnızca UI iş parçacığından çağrılır; tepsi simgesi dikdörtgenini kilit-siz önbelleğe yazar
-// Called exclusively on the UI thread to cache tray icon screen bounds for zero-IPC hook checks
-pub fn refresh_cached_tray_rect(hwnd: HWND, tray_uid: u32) {
-    let id = NOTIFYICONIDENTIFIER {
-        cbSize: size_of::<NOTIFYICONIDENTIFIER>() as u32,
-        hWnd: hwnd,
-        uID: tray_uid,
-        guidItem: GUID::zeroed(),
-    };
-    // SAFETY: Valid cbSize identifying our registered tray icon; invoked only on UI thread.
-    let rect = unsafe { Shell_NotifyIconGetRect(&id) }.ok();
-    store_cached_tray_rect(rect);
-}
-
-fn store_cached_tray_rect(rect: Option<RECT>) {
-    let Some(r) = rect else {
-        TRAY_RECT_VALID.store(false, Ordering::Release);
-        return;
-    };
-    if TRAY_RECT_VALID.load(Ordering::Relaxed)
-        && TRAY_RECT_LEFT.load(Ordering::Relaxed) == r.left
-        && TRAY_RECT_TOP.load(Ordering::Relaxed) == r.top
-        && TRAY_RECT_RIGHT.load(Ordering::Relaxed) == r.right
-        && TRAY_RECT_BOTTOM.load(Ordering::Relaxed) == r.bottom
-    {
-        return;
-    }
-    TRAY_RECT_VALID.store(false, Ordering::Release);
-    TRAY_RECT_LEFT.store(r.left, Ordering::Relaxed);
-    TRAY_RECT_TOP.store(r.top, Ordering::Relaxed);
-    TRAY_RECT_RIGHT.store(r.right, Ordering::Relaxed);
-    TRAY_RECT_BOTTOM.store(r.bottom, Ordering::Relaxed);
-    TRAY_RECT_VALID.store(true, Ordering::Release);
-}
-
-fn load_cached_tray_rect() -> Option<RECT> {
-    if !TRAY_RECT_VALID.load(Ordering::Acquire) {
-        return None;
-    }
-    Some(RECT {
-        left: TRAY_RECT_LEFT.load(Ordering::Relaxed),
-        top: TRAY_RECT_TOP.load(Ordering::Relaxed),
-        right: TRAY_RECT_RIGHT.load(Ordering::Relaxed),
-        bottom: TRAY_RECT_BOTTOM.load(Ordering::Relaxed),
-    })
 }
 
 // Yüksek çözünürlüklü tekerlek alt-çentiklerini 120 birimlik tam adımlara biriktirir
@@ -174,6 +123,12 @@ unsafe extern "system" fn low_level_mouse_proc(
     if hwnd_raw == 0 || !point_in_rect(info.pt, rect) {
         return CallNextHookEx(HHOOK::default(), code, wparam, lparam);
     }
+    // Yalnızca tepsi dikdörtgeni içindeyken pencere sınıfı denetlenir; tam ekran uygulama/oyun
+    // simgenin üstünü kaplıyorsa olay ona gitmeli
+    // Class is checked only inside the cached rect; a fullscreen app covering it keeps its scroll
+    if !is_tray_window_at(info.pt) {
+        return CallNextHookEx(HHOOK::default(), code, wparam, lparam);
+    }
     let wheel_delta = (info.mouseData >> 16) as i16 as i32;
     if wheel_delta == 0 {
         return CallNextHookEx(HHOOK::default(), code, wparam, lparam);
@@ -207,12 +162,6 @@ fn detect_ctrl_digit_override() -> Option<usize> {
         }
     }
     None
-}
-
-// Win32 PtInRect yarı açık aralığı [left, right) x [top, bottom) kullanır
-// Uses standard Win32 half-open rectangle containment [left, right) x [top, bottom)
-pub fn point_in_rect(pt: POINT, rect: RECT) -> bool {
-    pt.x >= rect.left && pt.x < rect.right && pt.y >= rect.top && pt.y < rect.bottom
 }
 
 // Tekerlek çentik sayısını ve isteğe bağlı monitör dizinini PostMessageW parametrelerine paketler

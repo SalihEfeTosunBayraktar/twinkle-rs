@@ -1,5 +1,7 @@
 use serde::Deserialize;
 
+use crate::config::osd_config::OsdConfig;
+use crate::config::shell_config::ShellConfig;
 use crate::model::{AppError, Language, ThemeMode, PERCENT_MAX};
 
 // Uygulama kimliği ve varsayılan tercihler / Application identity and defaults
@@ -25,6 +27,10 @@ fn default_stale_refresh_secs() -> u64 {
     5
 }
 
+fn default_wmi_timeout_ms() -> u32 {
+    3000
+}
+
 fn default_max_schedules() -> usize {
     5
 }
@@ -39,6 +45,8 @@ pub struct TimingConfig {
     pub schedule_poll_secs: u64,
     #[serde(default = "default_stale_refresh_secs")]
     pub stale_refresh_secs: u64,
+    #[serde(default = "default_wmi_timeout_ms")]
+    pub wmi_timeout_ms: u32,
 }
 
 // Açılır pencere geometri sabitleri / Flyout window layout geometry
@@ -59,6 +67,10 @@ pub struct AppConfig {
     pub brightness: BrightnessConfig,
     pub timing: TimingConfig,
     pub ui: UiConfig,
+    #[serde(default)]
+    pub osd: OsdConfig,
+    #[serde(default)]
+    pub shell: ShellConfig,
 }
 
 impl AppConfig {
@@ -83,15 +95,21 @@ impl AppConfig {
                 "invalid brightness bounds or step in app.toml".to_string(),
             ));
         }
-        if self.timing.ddc_retry_count == 0 || self.timing.schedule_poll_secs == 0 {
+        if self.timing.ddc_retry_count == 0
+            || self.timing.schedule_poll_secs == 0
+            || self.timing.wmi_timeout_ms == 0
+        {
             return Err(AppError::Config(
-                "ddc_retry_count and schedule_poll_secs must be positive".to_string(),
+                "ddc_retry_count, schedule_poll_secs and wmi_timeout_ms must be positive".to_string(),
             ));
         }
         if self.ui.flyout_width == 0 || self.ui.row_height == 0 || self.ui.max_schedules == 0 {
             return Err(AppError::Config(
                 "flyout_width, row_height, and max_schedules must be positive".to_string(),
             ));
+        }
+        if !self.osd.is_valid() {
+            return Err(AppError::Config("invalid [osd] timings or geometry in app.toml".to_string()));
         }
         Ok(())
     }
@@ -111,6 +129,7 @@ mod tests {
         assert_eq!(cfg.app.default_theme, ThemeMode::System);
         assert_eq!(cfg.brightness.max_brightness, 100);
         assert_eq!(cfg.timing.stale_refresh_secs, 5);
+        assert_eq!(cfg.timing.wmi_timeout_ms, 3000);
         assert_eq!(cfg.ui.max_schedules, 5);
     }
 

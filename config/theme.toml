@@ -46,3 +46,8 @@ status_online = "#6CCB5FFF"
 status_recovering = "#FCE100FF"
 status_offline = "#FF99A4FF"
 focus_ring = "#4CC2FFFF"
+
+[osd]
+value_font_size = 20.0
+icon_size = 18.0
+border_width = 1.0

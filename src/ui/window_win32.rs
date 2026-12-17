@@ -1,7 +1,7 @@
 use std::ffi::c_void;
 
 use windows::core::PCWSTR;
-use windows::Win32::Foundation::{BOOL, HWND, RECT};
+use windows::Win32::Foundation::{BOOL, HWND};
 use windows::Win32::Graphics::Dwm::{
     DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE,
     DWMWCP_ROUND,
@@ -10,17 +10,13 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Input::KeyboardAndMouse::{TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DestroyWindow, LoadCursorW, RegisterClassW, SetWindowPos,
-    SystemParametersInfoW, CS_HREDRAW, CS_VREDRAW, HWND_TOPMOST, IDC_ARROW, SPI_GETWORKAREA,
-    SWP_NOACTIVATE, SWP_SHOWWINDOW, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WNDCLASSW, WNDPROC,
-    WS_CLIPSIBLINGS, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    CreateWindowExW, DestroyWindow, LoadCursorW, RegisterClassW, CS_HREDRAW, CS_VREDRAW,
+    IDC_ARROW, WNDCLASSW, WNDPROC, WS_CLIPSIBLINGS, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 
 use crate::model::AppError;
-use crate::ui::layout::{compute_flyout_origin, RectF};
 
 const BASE_DPI: f32 = 96.0;
-const WORKAREA_MARGIN_DIP: f32 = 12.0;
 
 // Başlatma hatasında HWND sızıntısını önleyen RAII koruyucusu
 // RAII guard preventing HWND leaks if early initialization returns an error
@@ -148,45 +144,6 @@ pub fn dip_to_px(dip: f32, dpi: f32) -> i32 {
 
 pub fn px_to_dip(px: i32, dpi: f32) -> f32 {
     (px as f32) * (BASE_DPI / dpi)
-}
-
-// Görev çubuğu üstüne sağ alt köşeye yerleştirir ve boyutlandırır
-// Positions and resizes the flyout cleanly above the bottom-right taskbar
-pub fn position_flyout(hwnd: HWND, width_dip: f32, height_dip: f32, show: bool) -> (u32, u32, f32) {
-    let dpi = window_dpi(hwnd);
-    let w_px = dip_to_px(width_dip, dpi).max(1);
-    let h_px = dip_to_px(height_dip, dpi).max(1);
-    let margin_px = dip_to_px(WORKAREA_MARGIN_DIP, dpi);
-
-    let mut work = RECT::default();
-    // SAFETY: Standard SystemParametersInfoW(SPI_GETWORKAREA) call with valid RECT out-ptr.
-    let ok = unsafe {
-        SystemParametersInfoW(
-            SPI_GETWORKAREA,
-            0,
-            Some((&mut work as *mut RECT).cast::<c_void>()),
-            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-        )
-    }
-    .is_ok();
-
-    let area = if ok {
-        RectF {
-            left: work.left as f32,
-            top: work.top as f32,
-            right: work.right as f32,
-            bottom: work.bottom as f32,
-        }
-    } else {
-        RectF::from_xywh(0.0, 0.0, 1920.0, 1040.0)
-    };
-    let (x, y) = compute_flyout_origin(area, w_px, h_px, margin_px);
-    let flags = if show { SWP_SHOWWINDOW } else { SWP_NOACTIVATE };
-    // SAFETY: Positions our own flyout window.
-    unsafe {
-        let _ = SetWindowPos(hwnd, HWND_TOPMOST, x, y, w_px, h_px, flags);
-    }
-    (w_px as u32, h_px as u32, dpi)
 }
 
 // İmleç pencereden çıktığında WM_MOUSELEAVE üretilmesi için izlemeyi başlatır

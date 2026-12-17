@@ -93,7 +93,7 @@ fn flyout_height_grows_with_monitor_count_and_error_banner() {
     assert!(three.height > one.height);
 
     let mut with_error = sample_snapshot(1);
-    with_error.error = Some("DDC timeout".to_string());
+    with_error.error = Some(std::sync::Arc::new(crate::model::AppError::Ui("DDC timeout".into())));
     let err_layout = compute_layout(&ui, UiView::Main, &with_error, &empty_exp);
     assert!(err_layout.height > one.height);
     assert!(err_layout.error_banner.is_some());

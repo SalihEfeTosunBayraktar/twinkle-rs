@@ -1,4 +1,4 @@
-use windows::Win32::Graphics::Direct2D::{ID2D1HwndRenderTarget, ID2D1SolidColorBrush};
+use windows::Win32::Graphics::Direct2D::{ID2D1RenderTarget, ID2D1SolidColorBrush};
 use windows::Win32::Graphics::DirectWrite::IDWriteTextFormat;
 
 use crate::ui::d2d_helpers::draw_text;
@@ -14,10 +14,11 @@ const GLYPH_BACK: &str = "\u{E72B}";
 const GLYPH_DELETE: &str = "\u{E74D}";
 const GLYPH_CHEVRON_DOWN: &str = "\u{E70D}";
 const GLYPH_CHEVRON_UP: &str = "\u{E70E}";
+const GLYPH_BRIGHTNESS: &str = "\u{E706}";
 
 // Verilen glifi simge yazı tipiyle merkeze çizer / Draws a centered Segoe Fluent Icons glyph
 fn draw_glyph(
-    rt: &ID2D1HwndRenderTarget,
+    rt: &ID2D1RenderTarget,
     format: &IDWriteTextFormat,
     rect: RectF,
     glyph: &str,
@@ -28,7 +29,7 @@ fn draw_glyph(
 
 // Dahili dizüstü ekran simgesi / Internal laptop display glyph
 pub fn draw_laptop(
-    rt: &ID2D1HwndRenderTarget,
+    rt: &ID2D1RenderTarget,
     format: &IDWriteTextFormat,
     rect: RectF,
     brush: &ID2D1SolidColorBrush,
@@ -38,7 +39,7 @@ pub fn draw_laptop(
 
 // Harici monitör simgesi / External monitor display glyph
 pub fn draw_monitor(
-    rt: &ID2D1HwndRenderTarget,
+    rt: &ID2D1RenderTarget,
     format: &IDWriteTextFormat,
     rect: RectF,
     brush: &ID2D1SolidColorBrush,
@@ -48,7 +49,7 @@ pub fn draw_monitor(
 
 // Ekran bağlama/eşitleme zincir simgesi / Link or sync displays glyph
 pub fn draw_link(
-    rt: &ID2D1HwndRenderTarget,
+    rt: &ID2D1RenderTarget,
     format: &IDWriteTextFormat,
     rect: RectF,
     brush: &ID2D1SolidColorBrush,
@@ -58,7 +59,7 @@ pub fn draw_link(
 
 // Yenileme simgesi / Refresh circular arrow glyph
 pub fn draw_refresh(
-    rt: &ID2D1HwndRenderTarget,
+    rt: &ID2D1RenderTarget,
     format: &IDWriteTextFormat,
     rect: RectF,
     brush: &ID2D1SolidColorBrush,
@@ -68,7 +69,7 @@ pub fn draw_refresh(
 
 // Ayarlar dişli simgesi / Settings gear glyph
 pub fn draw_gear(
-    rt: &ID2D1HwndRenderTarget,
+    rt: &ID2D1RenderTarget,
     format: &IDWriteTextFormat,
     rect: RectF,
     brush: &ID2D1SolidColorBrush,
@@ -78,7 +79,7 @@ pub fn draw_gear(
 
 // Geri dönüş oku simgesi / Back arrow glyph
 pub fn draw_back_arrow(
-    rt: &ID2D1HwndRenderTarget,
+    rt: &ID2D1RenderTarget,
     format: &IDWriteTextFormat,
     rect: RectF,
     brush: &ID2D1SolidColorBrush,
@@ -88,7 +89,7 @@ pub fn draw_back_arrow(
 
 // Çöp kutusu silme simgesi / Trash delete glyph
 pub fn draw_trash(
-    rt: &ID2D1HwndRenderTarget,
+    rt: &ID2D1RenderTarget,
     format: &IDWriteTextFormat,
     rect: RectF,
     brush: &ID2D1SolidColorBrush,
@@ -98,7 +99,7 @@ pub fn draw_trash(
 
 // Genişlet/daralt şevron simgesi / Expand or collapse chevron glyph
 pub fn draw_chevron(
-    rt: &ID2D1HwndRenderTarget,
+    rt: &ID2D1RenderTarget,
     format: &IDWriteTextFormat,
     rect: RectF,
     expanded: bool,
@@ -106,4 +107,14 @@ pub fn draw_chevron(
 ) {
     let glyph = if expanded { GLYPH_CHEVRON_UP } else { GLYPH_CHEVRON_DOWN };
     draw_glyph(rt, format, rect, glyph, brush);
+}
+
+// Parlaklık (güneş) simgesi; tekerlek OSD'sinde kullanılır / Brightness sun glyph used by the wheel OSD
+pub fn draw_brightness(
+    rt: &ID2D1RenderTarget,
+    format: &IDWriteTextFormat,
+    rect: RectF,
+    brush: &ID2D1SolidColorBrush,
+) {
+    draw_text(rt, GLYPH_BRIGHTNESS, format, rect, brush);
 }

@@ -2,7 +2,7 @@ use windows::Win32::Graphics::Direct2D::Common::{
     D2D1_COLOR_F, D2D_POINT_2F, D2D_RECT_F,
 };
 use windows::Win32::Graphics::Direct2D::{
-    ID2D1HwndRenderTarget, ID2D1SolidColorBrush, D2D1_DRAW_TEXT_OPTIONS_CLIP, D2D1_ELLIPSE,
+    ID2D1RenderTarget, ID2D1SolidColorBrush, D2D1_DRAW_TEXT_OPTIONS_CLIP, D2D1_ELLIPSE,
     D2D1_ROUNDED_RECT,
 };
 use windows::Win32::Graphics::DirectWrite::{IDWriteTextFormat, DWRITE_MEASURING_MODE_NATURAL};
@@ -37,7 +37,7 @@ pub fn point(x: f32, y: f32) -> D2D_POINT_2F {
 }
 
 pub fn create_brush(
-    rt: &ID2D1HwndRenderTarget,
+    rt: &ID2D1RenderTarget,
     color: RgbaColor,
 ) -> Result<ID2D1SolidColorBrush, AppError> {
     let d2d_color = to_d2d_color(color);
@@ -47,7 +47,7 @@ pub fn create_brush(
 }
 
 pub fn draw_text(
-    rt: &ID2D1HwndRenderTarget,
+    rt: &ID2D1RenderTarget,
     text: &str,
     format: &IDWriteTextFormat,
     rect: RectF,
@@ -69,7 +69,7 @@ pub fn draw_text(
 }
 
 pub fn fill_rounded_rect(
-    rt: &ID2D1HwndRenderTarget,
+    rt: &ID2D1RenderTarget,
     rect: RectF,
     radius: f32,
     brush: &ID2D1SolidColorBrush,
@@ -84,7 +84,7 @@ pub fn fill_rounded_rect(
 }
 
 pub fn draw_rounded_rect(
-    rt: &ID2D1HwndRenderTarget,
+    rt: &ID2D1RenderTarget,
     rect: RectF,
     radius: f32,
     stroke: f32,
@@ -100,7 +100,7 @@ pub fn draw_rounded_rect(
 }
 
 pub fn fill_circle(
-    rt: &ID2D1HwndRenderTarget,
+    rt: &ID2D1RenderTarget,
     cx: f32,
     cy: f32,
     radius: f32,
@@ -116,7 +116,7 @@ pub fn fill_circle(
 }
 
 pub fn draw_line(
-    rt: &ID2D1HwndRenderTarget,
+    rt: &ID2D1RenderTarget,
     x0: f32,
     y0: f32,
     x1: f32,

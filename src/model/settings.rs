@@ -9,18 +9,20 @@ const MAX_HOUR_EXCLUSIVE: u8 = 24;
 const MAX_MINUTE_EXCLUSIVE: u8 = 60;
 
 // Kullanıcının tema tercihi / User theme preference
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ThemeMode {
+    #[default]
     System,
     Light,
     Dark,
 }
 
 // Desteklenen arayüz dilleri / Supported UI languages
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Language {
+    #[default]
     Tr,
     En,
 }
@@ -45,8 +47,10 @@ impl ScheduleEntry {
     }
 }
 
-// Diskte kalıcı saklanan kullanıcı ayarları / Persisted user settings
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+// Diskte kalıcı saklanan kullanıcı ayarları; eski dosyalarda eksik alanlar varsayılan alır
+// Persisted user settings; fields missing from older files fall back to defaults
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct UserSettings {
     pub linked: bool,
     pub autostart: bool,

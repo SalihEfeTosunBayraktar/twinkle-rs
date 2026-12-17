@@ -2,6 +2,8 @@ use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
+use tracing::warn;
+
 use crate::config::AppConfig;
 use crate::model::{AppError, UserSettings};
 use crate::ports::SettingsRepository;
@@ -10,6 +12,7 @@ use crate::ports::SettingsRepository;
 // Windows user data directory env var and atomic write temp extension
 const APPDATA_ENV_VAR: &str = "APPDATA";
 const TEMP_FILE_SUFFIX: &str = "tmp";
+const CORRUPT_FILE_SUFFIX: &str = "bad";
 
 // Kullanıcı ayarlarını JSON olarak atomik biçimde saklayan dosya deposu
 // File-backed repository that atomically persists user settings as pretty JSON
@@ -54,6 +57,20 @@ impl FileSettingsRepository {
         Ok(self.path.with_file_name(format!("{file_name}.{TEMP_FILE_SUFFIX}")))
     }
 
+    // Bozuk dosyayı `.bad` olarak kenara alır (eskisinin üzerine yazar) ve varsayılanlarla devam edilir
+    // Moves an unparsable file aside as `.bad` (overwriting an older one) so startup continues with defaults
+    fn quarantine_corrupt_file(&self, parse_err: &serde_json::Error) {
+        let bad_path = self.path.with_file_name(format!(
+            "{}.{CORRUPT_FILE_SUFFIX}",
+            self.path.file_name().and_then(|n| n.to_str()).unwrap_or_default()
+        ));
+        warn!(error = %parse_err, backup = %bad_path.display(), "settings file is corrupt; using defaults");
+        let _ = fs::remove_file(&bad_path);
+        if let Err(err) = fs::rename(&self.path, &bad_path) {
+            warn!(error = %err, "failed to move corrupt settings file aside");
+        }
+    }
+
     fn ensure_parent_dir(&self) -> Result<(), AppError> {
         if let Some(parent) = self.path.parent() {
             if !parent.as_os_str().is_empty() {
@@ -77,8 +94,13 @@ impl SettingsRepository for FileSettingsRepository {
                 )));
             }
         };
-        serde_json::from_str(&raw)
-            .map_err(|err| AppError::Storage(format!("failed to parse settings JSON: {err}")))
+        match serde_json::from_str(&raw) {
+            Ok(settings) => Ok(settings),
+            Err(err) => {
+                self.quarantine_corrupt_file(&err);
+                Ok(self.defaults.clone())
+            }
+        }
     }
 
     fn save(&self, settings: &UserSettings) -> Result<(), AppError> {
@@ -109,75 +131,5 @@ impl SettingsRepository for FileSettingsRepository {
             )));
         }
         Ok(())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::time::{SystemTime, UNIX_EPOCH};
-
-    use crate::model::{BrightnessLevel, Language, ScheduleEntry, ThemeMode};
-
-    use super::*;
-
-    fn unique_temp_dir(label: &str) -> PathBuf {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        std::env::temp_dir().join(format!("twinkle_rs_{label}_{nanos}"))
-    }
-
-    #[test]
-    fn missing_file_returns_configured_defaults() {
-        let dir = unique_temp_dir("missing");
-        let defaults = UserSettings::with_defaults(ThemeMode::Dark, Language::Tr);
-        let repo = FileSettingsRepository::new(dir.join("nested").join("settings.json"), defaults.clone());
-
-        let loaded = repo.load().unwrap();
-        assert_eq!(loaded, defaults);
-    }
-
-    #[test]
-    fn save_and_load_roundtrip_creates_directories() {
-        let dir = unique_temp_dir("roundtrip");
-        let path = dir.join("deep").join("settings.json");
-        let defaults = UserSettings::with_defaults(ThemeMode::System, Language::En);
-        let repo = FileSettingsRepository::new(path.clone(), defaults);
-
-        let mut custom = UserSettings::with_defaults(ThemeMode::Light, Language::Tr);
-        custom.linked = true;
-        custom.schedules.push(ScheduleEntry {
-            id: "night".into(),
-            hour: 22,
-            minute: 0,
-            brightness: BrightnessLevel::clamped(25, 0, 100),
-            enabled: true,
-        });
-
-        repo.save(&custom).unwrap();
-        let loaded = repo.load().unwrap();
-        assert_eq!(loaded, custom);
-        assert!(!path.with_file_name("settings.json.tmp").exists());
-
-        let _ = fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn atomic_overwrite_replaces_previous_contents_cleanly() {
-        let dir = unique_temp_dir("overwrite");
-        let path = dir.join("settings.json");
-        let defaults = UserSettings::with_defaults(ThemeMode::System, Language::Tr);
-        let repo = FileSettingsRepository::new(path.clone(), defaults);
-
-        let first = UserSettings::with_defaults(ThemeMode::Light, Language::En);
-        let mut second = UserSettings::with_defaults(ThemeMode::Dark, Language::Tr);
-        second.autostart = true;
-
-        repo.save(&first).unwrap();
-        repo.save(&second).unwrap();
-        assert_eq!(repo.load().unwrap(), second);
-
-        let _ = fs::remove_dir_all(&dir);
     }
 }

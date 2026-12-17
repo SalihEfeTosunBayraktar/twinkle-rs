@@ -1,15 +1,21 @@
 pub mod d2d_helpers;
 pub mod draft;
 pub mod dwrite_helpers;
+pub mod flyout_guard;
 pub mod geometry;
 pub mod icons;
 pub mod input;
 pub mod input_actions;
+mod input_sliders;
 pub mod input_keyboard;
 pub mod layout;
 pub mod layout_main;
 pub mod layout_settings;
+pub mod osd;
+pub mod osd_logic;
+pub mod osd_render;
 pub mod renderer;
+pub mod renderer_brushes;
 pub mod renderer_main;
 pub mod renderer_schedules;
 pub mod renderer_settings;
@@ -20,18 +26,32 @@ pub mod tray;
 pub mod tray_icon_art;
 pub mod tray_wheel;
 pub mod tray_wheel_logic;
+pub mod tray_recovery;
+pub mod tray_rect;
+pub mod tray_window_class;
 pub mod window;
+pub mod window_run;
+pub mod window_events;
+pub mod window_position;
 pub mod window_proc;
 pub mod window_tray;
 pub mod window_win32;
 pub mod worker;
 pub mod worker_coalesce;
 pub mod worker_commands;
+pub mod worker_join;
+pub mod worker_loop;
 
 #[cfg(test)]
 mod draft_tests;
 #[cfg(test)]
 mod layout_tests;
+#[cfg(test)]
+mod osd_logic_tests;
+#[cfg(test)]
+mod osd_render_tests;
+#[cfg(test)]
+mod renderer_evidence_tests;
 #[cfg(test)]
 mod tray_wheel_tests;
 #[cfg(test)]
@@ -57,7 +77,7 @@ use crate::service::{
     BrightnessCoordinator, FileSettingsRepository, SystemClock, TimeOfDayScheduler,
     WindowsAutostartGateway,
 };
-use crate::ui::window::run_flyout_loop;
+use crate::ui::window_run::run_flyout_loop;
 use crate::ui::window_win32::to_wide_null;
 
 // Çift tepsi simgesini önleyen tek örnek mutex koruması

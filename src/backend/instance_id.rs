@@ -1,6 +1,8 @@
 // Cihaz kimliği normalizasyonu ve eşleştirme yardımcıları
 // Device instance ID normalization and matching utilities
 
+use crate::backend::fallback_names::unknown_display_name;
+
 // Cihaz yolu ve WMI InstanceName farklılıklarını gidererek standart kimlik üretir
 // Normalizes DisplayConfig paths and WMI InstanceName into a canonical uppercase key
 pub fn normalize_instance_id(raw: &str) -> Option<String> {
@@ -63,7 +65,7 @@ pub fn resolve_display_name(friendly: &str, device_path: &str, gdi_name: &str) -
     if !clean_gdi.is_empty() {
         return clean_gdi.to_string();
     }
-    "Display".to_string()
+    unknown_display_name()
 }
 
 // Win32 cihaz arayüzü öneklerini (\\?\, \\.\) temizler

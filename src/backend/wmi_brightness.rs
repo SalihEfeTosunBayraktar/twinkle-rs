@@ -5,9 +5,9 @@ use windows::Win32::System::Wmi::{IWbemClassObject, IWbemServices, WBEM_GENERIC_
 
 use crate::backend::instance_id::{instance_ids_match, normalize_instance_id};
 use crate::backend::wmi_com::{
-    collect_wmi_objects, connect_wmi_root, exec_wql, get_bool_prop, get_string_prop, get_u8_prop,
-    ComGuard,
+    collect_wmi_objects, exec_wql, get_bool_prop, get_string_prop, get_u8_prop,
 };
+use crate::backend::wmi_session::{with_wmi, WmiSession};
 use crate::model::{AppError, PERCENT_MAX};
 
 // WMI üzerinden okunan tek bir dahili panel parlaklık örneği
@@ -21,31 +21,38 @@ pub struct WmiBrightnessSample {
 
 // Aktif tüm WmiMonitorBrightness örneklerini sorgular
 // Queries all active WmiMonitorBrightness instances from root\wmi
-pub fn query_wmi_brightness() -> Result<Vec<WmiBrightnessSample>, AppError> {
-    let _com = ComGuard::init()?;
-    let services = connect_wmi_root()?;
-    let enumerator = exec_wql(
-        &services,
-        "SELECT InstanceName, CurrentBrightness, Active FROM WmiMonitorBrightness",
-    )?;
-
-    let mut samples = Vec::new();
-    for obj in collect_wmi_objects(&enumerator) {
-        if let Some(sample) = parse_brightness_object(&obj) {
-            samples.push(sample);
-        }
-    }
-    Ok(samples)
+pub fn query_wmi_brightness(timeout_ms: u32) -> Result<Vec<WmiBrightnessSample>, AppError> {
+    with_wmi(timeout_ms, |session| {
+        let enumerator = exec_wql(
+            &session.services,
+            "SELECT InstanceName, CurrentBrightness, Active FROM WmiMonitorBrightness",
+        )?;
+        let rows = collect_wmi_objects(&enumerator, session.timeout_ms);
+        Ok(rows.iter().filter_map(parse_brightness_object).collect())
+    })
 }
 
 // Belirli bir WMI panel örneğinin parlaklığını WmiSetBrightness ile günceller
 // Updates a specific WMI panel instance using WmiMonitorBrightnessMethods::WmiSetBrightness
-pub fn set_wmi_brightness(target_instance: &str, level: u8) -> Result<(), AppError> {
+pub fn set_wmi_brightness(
+    target_instance: &str,
+    level: u8,
+    timeout_ms: u32,
+) -> Result<(), AppError> {
     let clamped = level.min(PERCENT_MAX);
-    let _com = ComGuard::init()?;
-    let services = connect_wmi_root()?;
-    let obj_path = find_method_object_path(&services, target_instance)?;
-    let in_params = build_set_brightness_params(&services, clamped)?;
+    with_wmi(timeout_ms, |session| {
+        exec_set_brightness(session, target_instance, clamped)
+    })
+}
+
+fn exec_set_brightness(
+    session: &WmiSession,
+    target_instance: &str,
+    level: u8,
+) -> Result<(), AppError> {
+    let services = &session.services;
+    let obj_path = find_method_object_path(session, target_instance)?;
+    let in_params = build_set_brightness_params(services, level)?;
 
     // SAFETY: All COM interfaces are valid on this initialized thread.
     unsafe {
@@ -88,14 +95,14 @@ fn parse_brightness_object(obj: &IWbemClassObject) -> Option<WmiBrightnessSample
 // WmiSetBrightness metodunu çağırabilmek için eşleşen __PATH değerini bulur
 // Resolves the exact WMI __PATH of the matching WmiMonitorBrightnessMethods instance
 fn find_method_object_path(
-    services: &IWbemServices,
+    session: &WmiSession,
     target_instance: &str,
 ) -> Result<String, AppError> {
     let enumerator = exec_wql(
-        services,
+        &session.services,
         "SELECT InstanceName, __PATH FROM WmiMonitorBrightnessMethods",
     )?;
-    for obj in collect_wmi_objects(&enumerator) {
+    for obj in collect_wmi_objects(&enumerator, session.timeout_ms) {
         let Some(name) = get_string_prop(&obj, w!("InstanceName")) else {
             continue;
         };

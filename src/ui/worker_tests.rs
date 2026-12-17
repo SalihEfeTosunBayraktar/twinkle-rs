@@ -132,6 +132,19 @@ fn monitor(id: &str, level: u8) -> MonitorInfo {
     }
 }
 
+fn assert_contrast_commands_coalesce(worker: &WorkerHandle, backend: &MockBackend, id: &MonitorId) {
+    // Kontrast komutları da en güncel değere birleşmeli / Contrast commands must also coalesce
+    let before = backend.write_count();
+    for val in (52..=80).step_by(2) {
+        worker.send(UiCommand::SetContrast {
+            id: id.clone(),
+            level: BrightnessLevel::clamped(val, 0, 100),
+        });
+    }
+    wait_until(|| worker.snapshot().monitors[0].contrast.map(BrightnessLevel::value) == Some(80));
+    assert!(backend.write_count() - before < 15);
+}
+
 #[test]
 fn worker_coalesces_rapid_brightness_commands_to_latest_value() {
     let cfg = AppConfig::from_toml_str(EMBEDDED_APP_TOML).unwrap();
@@ -159,22 +172,10 @@ fn worker_coalesces_rapid_brightness_commands_to_latest_value() {
     }
 
     wait_until(|| worker.snapshot().monitors[0].brightness.value() == 90);
-    assert!(
-        backend.write_count() < 20,
-        "expected coalescing, got {} writes",
-        backend.write_count()
-    );
+    let writes = backend.write_count();
+    assert!(writes < 20, "expected coalescing, got {writes} writes");
     assert!(notifier.0.load(Ordering::SeqCst) >= 2);
-    // Kontrast komutları da en güncel değere birleşmeli / Contrast commands must also coalesce
-    let before = backend.write_count();
-    for val in (52..=80).step_by(2) {
-        worker.send(UiCommand::SetContrast {
-            id: id.clone(),
-            level: BrightnessLevel::clamped(val, 0, 100),
-        });
-    }
-    wait_until(|| worker.snapshot().monitors[0].contrast.map(BrightnessLevel::value) == Some(80));
-    assert!(backend.write_count() - before < 15);
+    assert_contrast_commands_coalesce(&worker, &backend, &id);
     worker.shutdown();
 }
 

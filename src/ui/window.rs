@@ -1,35 +1,24 @@
-use std::cell::RefCell;
-use std::sync::mpsc::Receiver;
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use tracing::warn;
 use windows::Win32::Foundation::HWND;
-use windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, GetMessageW, SetWindowLongPtrW, TranslateMessage, GWLP_USERDATA, MSG,
-};
 
-use crate::backend::{DisplayEvent, DisplayWatcher};
+use crate::backend::fallback_names::set_fallback_names;
+use crate::backend::DisplayWatcher;
 use crate::config::{ConfigBundle, LocaleBundle};
-use crate::model::AppError;
-use crate::service::{BrightnessCoordinator, TimeOfDayScheduler};
+use crate::model::Language;
 use crate::ui::input::{handle_char_input, InputOutcome};
 use crate::ui::layout::{compute_layout, FlyoutLayout};
-use crate::ui::renderer::FlyoutRenderer;
+use crate::ui::osd::Osd;
+use crate::ui::flyout_guard::within_toggle_guard;
+use crate::ui::renderer::{FlyoutRenderer, RenderOutcome};
 use crate::ui::state::{UiCommand, UiInteraction, UiSnapshot, UiView};
-use crate::ui::theme_resolver::{
-    read_windows_apps_light_theme, read_windows_system_light_theme, resolve_theme, select_palette,
-};
+use crate::ui::theme_resolver::{resolve_theme, select_palette};
 use crate::ui::tray::TrayIcon;
-use crate::ui::tray_wheel::{format_tray_tooltip, TrayWheelHook};
-use crate::ui::window_proc::wnd_proc;
-use crate::ui::window_tray::{install_tray_wheel_hook, sync_tray_tooltip};
-use crate::ui::window_win32::{
-    apply_dwm_dark_mode, create_flyout_hwnd, position_flyout, window_dpi, HwndGuard,
-};
-use crate::ui::worker::{HwndNotifier, WorkerHandle};
-
-const WINDOW_CLASS: &str = "TwinkleRsFlyoutWindow";
-const INITIAL_HEIGHT_PX: u32 = 200;
+use crate::ui::tray_wheel::TrayWheelHook;
+use crate::ui::window_tray::sync_tray_tooltip;
+use crate::ui::window_win32::{apply_dwm_dark_mode, window_dpi};
+use crate::ui::worker::WorkerHandle;
 
 // RefCell ödüncü bırakıldıktan sonra çalıştırılacak yeniden girişli Win32 eylemleri
 // Re-entrant Win32 actions executed only after the RefCell<FlyoutApp> borrow is dropped
@@ -54,81 +43,27 @@ pub struct FlyoutApp {
     // Hook must drop before TrayIcon so no callback queries a removed tray icon on teardown
     pub tray_wheel: Option<TrayWheelHook>,
     pub tray: Option<TrayIcon>,
-    _watcher: Option<DisplayWatcher>,
+    pub(crate) _watcher: Option<DisplayWatcher>,
     pub interaction: UiInteraction,
     pub tray_scroll_target: Option<usize>,
+    pub osd: Option<Osd>,
     pub apps_light: bool,
     pub size_px: (u32, u32),
-}
-
-// Pencereyi, tepsi simgesini ve arka plan işçisini kurup Win32 mesaj döngüsünü çalıştırır
-// Builds flyout window, tray icon, and worker thread, then runs the Win32 message loop
-pub fn run_flyout_loop(
-    config: ConfigBundle,
-    coordinator: BrightnessCoordinator,
-    scheduler: TimeOfDayScheduler,
-    watcher: Option<DisplayWatcher>,
-    display_rx: Option<Receiver<DisplayEvent>>,
-) -> Result<(), AppError> {
-    let (hwnd, mut guard, mut app) =
-        init_flyout_app(config, coordinator, scheduler, watcher, display_rx)?;
-    let (layout, _) = app.current_layout();
-    let (w, h, dpi) = position_flyout(hwnd, layout.width, layout.height, false);
-    app.apply_resized(w, h, dpi);
-
-    let cell_ptr = Box::into_raw(Box::new(RefCell::new(app)));
-    unsafe { SetWindowLongPtrW(hwnd, GWLP_USERDATA, cell_ptr as isize) };
-    guard.disarm();
-    run_message_loop();
-
-    unsafe {
-        SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
-        drop(Box::from_raw(cell_ptr));
-    }
-    Ok(())
-}
-
-fn init_flyout_app(
-    config: ConfigBundle,
-    coordinator: BrightnessCoordinator,
-    scheduler: TimeOfDayScheduler,
-    watcher: Option<DisplayWatcher>,
-    display_rx: Option<Receiver<DisplayEvent>>,
-) -> Result<(HWND, HwndGuard, FlyoutApp), AppError> {
-    let initial_w = config.app.ui.flyout_width;
-    let locale = config.locales.for_language(coordinator.settings().language);
-    let title = locale.app.title.clone();
-    let initial_tip = format_tray_tooltip(locale, &[], None);
-    let hwnd = create_flyout_hwnd(WINDOW_CLASS, &title, Some(wnd_proc), initial_w as i32, INITIAL_HEIGHT_PX as i32)?;
-    let guard = HwndGuard::new(hwnd);
-
-    let apps_light = read_windows_apps_light_theme();
-    let sys_light = read_windows_system_light_theme();
-    apply_dwm_dark_mode(hwnd, resolve_theme(coordinator.settings().theme, apps_light).is_dark());
-
-    let renderer = FlyoutRenderer::new(&config.theme)?;
-    let tray = TrayIcon::install(hwnd, &initial_tip, sys_light, &config.theme)?;
-    let tray_wheel = install_tray_wheel_hook(hwnd);
-    let worker = WorkerHandle::spawn(coordinator, scheduler, display_rx, Arc::new(HwndNotifier::new(hwnd)))?;
-
-    let app = FlyoutApp {
-        hwnd, config, renderer, worker, tray_wheel, tray: Some(tray), _watcher: watcher,
-        interaction: UiInteraction::default(), tray_scroll_target: None,
-        apps_light, size_px: (initial_w, INITIAL_HEIGHT_PX),
-    };
-    Ok((hwnd, guard, app))
-}
-
-fn run_message_loop() {
-    let mut msg = MSG::default();
-    // GetMessageW hata durumunda -1 döner; > 0 kontrolü sonsuz döngüyü önler
-    // GetMessageW returns -1 on error; checking > 0 prevents an infinite loop
-    while unsafe { GetMessageW(&mut msg, HWND::default(), 0, 0) }.0 > 0 {
-        unsafe {
-            let _ = TranslateMessage(&msg);
-            DispatchMessageW(&msg);
-        }
-    }
+    // Tepsi simgesi yeniden deneme sayacı (0 = simge kurulu) / Tray re-add attempt counter (0 = installed)
+    pub tray_retry_attempt: u32,
+    // Son etkinlik kaybı gizlemesinin zamanı; ardından gelen tepsi tıklaması paneli yeniden açmasın
+    // When the flyout last hid on deactivate, so the tray click that caused it does not reopen it
+    pub last_deactivate_hide: Option<Instant>,
+    // Son uygulanan DWM karanlık mod değeri ve görev çubuğu açık-tema bilgisi
+    // Last applied DWM dark-mode value and taskbar light flag, to skip redundant work
+    pub dwm_dark: Option<bool>,
+    pub sys_light: bool,
+    // Üst üste başarısız çizim sayısı / Consecutive failed or recreated draws
+    pub paint_failures: u32,
+    // Son tekerlek adımı; seri başında canlı parlaklık yeniden okunur / Last wheel step, to re-read live levels per burst
+    pub last_wheel_step: Option<Instant>,
+    // Yedek monitör adlarının eşitlendiği dil / Language the fallback monitor names were last synced to
+    pub language: Language,
 }
 
 impl FlyoutApp {
@@ -149,6 +84,7 @@ impl FlyoutApp {
     }
 
     pub(crate) fn show_flyout(&mut self, view: UiView) -> DeferredWinAction {
+        if let Some(osd) = &mut self.osd { osd.hide(); }
         self.interaction.view = view;
         self.interaction.visible = true;
         self.interaction.focused_target = None;
@@ -174,18 +110,65 @@ impl FlyoutApp {
     }
 
     pub(crate) fn toggle_flyout(&mut self) -> DeferredWinAction {
-        if self.interaction.visible { self.hide_flyout() } else { self.show_flyout(UiView::Main) }
+        if self.interaction.visible {
+            return self.hide_flyout();
+        }
+        let guard_ms = self.config.app.shell.flyout_toggle_guard_ms;
+        if within_toggle_guard(self.last_deactivate_hide, Instant::now(), guard_ms) {
+            return DeferredWinAction::None;
+        }
+        self.show_flyout(UiView::Main)
     }
 
-    pub fn paint(&mut self) {
+    // Etkinlik kaybında paneli gizler ve zamanı kaydeder / Hides on deactivate and records the time
+    pub(crate) fn hide_on_deactivate(&mut self) -> DeferredWinAction {
+        self.last_deactivate_hide = Some(Instant::now());
+        self.hide_flyout()
+    }
+
+    // Dil değiştiyse yedek monitör adlarını günceller ve yeniden etiketlemek için keşfi tetikler
+    // On a language change, updates fallback monitor names and triggers a re-discovery to relabel
+    fn sync_fallback_language(&mut self, lang: Language) {
+        if self.language == lang {
+            return;
+        }
+        self.language = lang;
+        set_fallback_names(&self.config.locales.for_language(lang).status);
+        self.worker.send(UiCommand::Refresh);
+    }
+
+    // DWM karanlık modunu yalnızca değiştiyse uygular / Applies DWM dark mode only when it changed
+    pub(crate) fn sync_dwm_dark(&mut self, dark: bool) {
+        if self.dwm_dark != Some(dark) {
+            self.dwm_dark = Some(dark);
+            apply_dwm_dark_mode(self.hwnd, dark);
+        }
+    }
+
+    // Çizer; true dönerse çağıran yeniden boyatmalı (hedef düştü veya çizim başarısız, sınırlı)
+    // Paints; true means the caller must invalidate again (target lost or draw failed, bounded)
+    pub fn paint(&mut self) -> bool {
         let (layout, snap) = self.current_layout();
         let dpi = window_dpi(self.hwnd);
         let palette = select_palette(&self.config.theme, resolve_theme(snap.settings.theme, self.apps_light));
         let locale = self.config.locales.for_language(snap.settings.language);
-        let _ = self.renderer.render(
+        let result = self.renderer.render(
             self.hwnd, self.size_px, dpi, &layout, &snap,
             &self.interaction, &self.config.app, &self.config.theme, palette, locale,
         );
+        match result {
+            Ok(RenderOutcome::Done) => {
+                self.paint_failures = 0;
+                false
+            }
+            outcome => {
+                if let Err(err) = outcome {
+                    warn!(error = %err, "flyout paint failed");
+                }
+                self.paint_failures += 1;
+                self.paint_failures <= self.config.app.shell.paint_retry_max
+            }
+        }
     }
 
     pub(crate) fn handle_char(&mut self, ch: char) -> DeferredWinAction {
@@ -213,8 +196,9 @@ impl FlyoutApp {
             self.interaction.optimistic_contrast.clear();
         }
         let (layout, snap) = self.current_layout();
+        self.sync_fallback_language(snap.settings.language);
         sync_tray_tooltip(self, &snap);
-        apply_dwm_dark_mode(self.hwnd, resolve_theme(snap.settings.theme, self.apps_light).is_dark());
+        self.sync_dwm_dark(resolve_theme(snap.settings.theme, self.apps_light).is_dark());
         DeferredWinAction::Resize {
             width: layout.width, height: layout.height,
             show: self.interaction.visible, invalidate: true,
