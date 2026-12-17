@@ -17,7 +17,8 @@ use crate::ui::tray_rect::load_cached_tray_rect;
 // Sun geometry is authored at this reference size and scaled to the requested size
 const REFERENCE_SIZE: f32 = 32.0;
 const RING_RADIUS: f32 = 5.8;
-const RING_HALF_WIDTH: f32 = 1.35;
+// 1.45 + 0.5 AA keeps the 1.95 ring weight of the original icon
+const RING_HALF_WIDTH: f32 = 1.45;
 const RAY_INNER: f32 = 9.2;
 const RAY_OUTER: f32 = 13.4;
 const RAY_HALF_WIDTH: f32 = 1.25;
@@ -38,7 +39,15 @@ pub fn tray_icon_size_px() -> i32 {
         // SAFETY: Plain DPI query.
         None => unsafe { GetDpiForSystem() },
     };
-    small_icon_size(dpi)
+    tray_raster_size(dpi)
+}
+
+// Küçük boyutta doğrudan çizim ince çizgileri silikleştirir; en az referans boyutta çizilip
+// kabuğun küçültmesine bırakılır, yüksek DPI'da daha büyük çizilir
+// Rasterizing straight at 16-24 px leaves thin, faint strokes; draw at least at the reference
+// size and let the shell downsample, growing only on high-DPI trays
+fn tray_raster_size(dpi: u32) -> i32 {
+    small_icon_size(dpi).max(REFERENCE_SIZE as i32)
 }
 
 // `size` x `size` ARGB güneş simgesi üretir (ön plan rengi tema yapılandırmasından gelir)
@@ -166,6 +175,37 @@ mod tests {
     fn covered_area_scales_with_the_square_of_the_size() {
         let (small, big) = (covered(&render(16)) as f32, covered(&render(32)) as f32);
         assert!((big / small - 4.0).abs() < 1.0, "ratio {}", big / small);
+    }
+
+    // 12c5163 formula: fixed 32 px raster that the shell downsampled; it is the look users know
+    fn legacy_32() -> Vec<u32> {
+        let c = 15.5_f32;
+        (0..32 * 32)
+            .map(|i| {
+                let (dx, dy) = ((i % 32) as f32 - c, (i / 32) as f32 - c);
+                let mut a = (1.35 + 0.6 - (dx.hypot(dy) - 5.8).abs()).clamp(0.0, 1.0);
+                for ray in 0..8 {
+                    let ang = TAU * (ray as f32 / 8.0);
+                    let t = (dx * ang.cos() + dy * ang.sin()).clamp(9.2, 13.4);
+                    let d = (dx - t * ang.cos()).hypot(dy - t * ang.sin());
+                    a = a.max((1.25 + 0.5 - d).clamp(0.0, 1.0));
+                }
+                pack_premultiplied_bgra(255, 255, 255, a)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn reference_size_matches_the_legacy_icon_pixel_for_pixel() {
+        assert_eq!(render(32), legacy_32());
+    }
+
+    #[test]
+    fn tray_raster_never_goes_below_the_reference_size() {
+        for dpi in [96, 120, 144, 192, 288] {
+            assert!(tray_raster_size(dpi) >= REFERENCE_SIZE as i32);
+        }
+        assert!(tray_raster_size(288) > REFERENCE_SIZE as i32);
     }
 
     #[test]
