@@ -21,6 +21,8 @@ pub struct PaletteBrushes {
     pub recovering: ID2D1SolidColorBrush,
     pub offline: ID2D1SolidColorBrush,
     pub focus: ID2D1SolidColorBrush,
+    // Panel yüzey rengi; kenar solmaları bu renge karışır / Panel surface color the edge fades blend into
+    pub surface: RgbaColor,
 }
 
 impl PaletteBrushes {
@@ -39,6 +41,7 @@ impl PaletteBrushes {
             recovering: create_brush(rt, p.status_recovering)?,
             offline: create_brush(rt, p.status_offline)?,
             focus: create_brush(rt, p.focus_ring)?,
+            surface: p.surface,
         })
     }
 }

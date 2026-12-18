@@ -1,7 +1,13 @@
 pub mod app_config;
+pub mod behavior_config;
 pub mod i18n;
+mod i18n_behavior;
 mod i18n_errors;
 pub mod osd_config;
+pub mod app_profiles_config;
+pub mod presets_config;
+pub mod settings_window_config;
+pub mod settings_window_theme;
 pub mod shell_config;
 pub mod theme_config;
 
@@ -12,12 +18,19 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+pub use behavior_config::{IdleConfig, TransitionConfig};
 pub use app_config::{AppConfig, AppMetaConfig, BrightnessConfig, TimingConfig, UiConfig};
+pub use i18n_behavior::{IdlePageStrings, SchedulePageStrings};
 pub use i18n_errors::localized_error;
 pub use osd_config::{OsdConfig, OsdThemeMetrics};
+pub use app_profiles_config::AppProfilesConfig;
+pub use presets_config::{PresetSwatch, PresetsConfig, PresetsTheme};
+pub use settings_window_config::{SettingsWindowConfig, SettingsWindowFonts};
+pub use settings_window_theme::{SettingsPalette, SettingsWindowTheme};
 pub use shell_config::ShellConfig;
 pub use i18n::{
-    AppStrings, FlyoutStrings, LocaleBundle, Locales, SettingsStrings, StatusStrings, TrayStrings,
+    AppStrings, FlyoutStrings, LocaleBundle, Locales, PresetsStrings, SettingsStrings, SettingsWindowStrings,
+    StatusStrings, TrayStrings,
 };
 pub use theme_config::{FontSizes, RgbaColor, SliderMetrics, ThemeConfig, ThemePalette};
 

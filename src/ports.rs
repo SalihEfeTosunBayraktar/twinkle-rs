@@ -51,4 +51,22 @@ pub trait Clock: Send + Sync {
     fn today(&self) -> chrono::NaiveDate {
         chrono::Local::now().date_naive()
     }
+
+    // Yerel UTC farkı (dakika); güneş saatleri için gerekir, varsayılan sistem dilimidir
+    // Local UTC offset in minutes, needed for sun times; defaults to the system zone
+    fn utc_offset_min(&self) -> i32 {
+        chrono::Local::now().offset().local_minus_utc() / 60
+    }
+}
+
+// Boşta karartma için kullanıcı etkinliği ve ekran durumu; testlerde sahte uygulanır
+// User activity and display state for idle dimming; faked in tests
+pub trait ActivityProbe: Send {
+    // Son klavye/fare girdisinden bu yana geçen süre; okunamazsa None
+    // Time since the last keyboard/mouse input; None when unreadable
+    fn idle_for(&self) -> Option<std::time::Duration>;
+
+    // Tam ekran uygulama, sunum modu veya ekran-gerekli isteği varken true
+    // True during a fullscreen app, presentation mode or a display-required request
+    fn display_busy(&self) -> bool;
 }

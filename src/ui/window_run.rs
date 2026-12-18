@@ -84,16 +84,17 @@ fn init_flyout_app(
     let renderer = FlyoutRenderer::new(&config.theme)?;
     let tray = install_tray_tolerant(hwnd, &initial_tip, sys_light, &config.theme);
     let tray_wheel = install_tray_wheel_hook(hwnd);
+    let foreground_hook = crate::ui::foreground::ForegroundHook::install(hwnd).inspect_err(|e| tracing::warn!(error = %e, "foreground hook unavailable; app profiles disabled")).ok();
     let osd = create_osd(hwnd, &config);
     let worker = WorkerHandle::spawn(coordinator, scheduler, display_rx, Arc::new(HwndNotifier::new(hwnd)))?;
 
     let app = FlyoutApp {
-        hwnd, config, renderer, worker, tray_wheel, tray, _watcher: watcher,
+        hwnd, config, renderer, worker, tray_wheel, foreground_hook, tray, _watcher: watcher,
         interaction: UiInteraction::default(), tray_scroll_target: None,
         osd, apps_light, size_px: (initial_w, INITIAL_HEIGHT_PX),
         tray_retry_attempt: 0, last_deactivate_hide: None,
         dwm_dark: Some(dark), sys_light, paint_failures: 0, last_wheel_step: None,
-        language,
+        language, settings_window: None,
     };
     Ok((hwnd, guard, app))
 }

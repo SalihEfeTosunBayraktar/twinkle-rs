@@ -3,19 +3,14 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use crate::model::{
-    AppError, BrightnessLevel, Language, MonitorId, MonitorInfo, ScheduleEntry, ThemeMode, UserSettings,
+    AppError, BrightnessLevel, Language, MonitorId, MonitorInfo, PresetCommand, ScheduleEntry, ThemeMode,
+    UserSettings, WindowBounds,
 };
+pub use crate::ui::worker_settings::SettingChange;
 pub use crate::ui::draft::{
     parse_brightness, parse_time, DraftField, ScheduleDraft, DEFAULT_DRAFT_BRIGHTNESS,
     DEFAULT_DRAFT_TIME,
 };
-
-// Panelin gösterdiği aktif görünüm / Active view inside the flyout window
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UiView {
-    Main,
-    Settings,
-}
 
 // Arka plan işçisinden arayüz iş parçacığına paylaşılan salt okunur durum anlık görüntüsü
 // Immutable snapshot shared from background worker to the Win32 UI thread
@@ -44,6 +39,9 @@ impl UiSnapshot {
 #[derive(Debug, Clone)]
 pub enum UiCommand {
     Refresh,
+    // Ön plandaki uygulama (dosya adı, tam ekran mı) / The foreground app (file name, whether fullscreen)
+    Foreground { exe: String, fullscreen: bool },
+    Profile(crate::model::ProfileCommand),
     SetBrightness {
         id: MonitorId,
         level: BrightnessLevel,
@@ -68,6 +66,14 @@ pub enum UiCommand {
     AddSchedule(ScheduleEntry),
     ToggleSchedule(String),
     RemoveSchedule(String),
+    // Ayarlar penceresinin son konumu/boyutu / Last settings window position and size
+    SaveSettingsWindowBounds(WindowBounds),
+    // Ön ayar uygula/oluştur/düzenle / Apply, create or edit a preset
+    Preset(PresetCommand),
+    // Konum, geçiş süresi, boşta karartma tercihi / Location, ramp duration or idle dimming preference
+    Setting(SettingChange),
+    // Windows konumunu algıla; ayarlar penceresi yakalar, işçiye ulaşmaz / Detect the Windows location; the settings window intercepts it
+    DetectLocation,
     Shutdown,
 }
 
@@ -78,55 +84,49 @@ pub enum HitTarget {
     LinkButton,
     RefreshButton,
     SettingsButton,
-    BackButton,
     MonitorSlider(usize),
     MonitorExpand(usize),
     MonitorContrastSlider(usize),
     EmptyRefreshButton,
-    AutostartToggle,
-    ThemeOption(ThemeMode),
-    LanguageOption(Language),
-    ScheduleToggle(usize),
-    ScheduleDelete(usize),
-    DraftTimeInput,
-    DraftBrightnessInput,
-    DraftAddButton,
+    // Ön ayar şeridindeki karo (ayarlardaki sıra) / A tile of the preset strip (index in settings order)
+    PresetTile(usize),
 }
 
 // Sadece arayüz iş parçacığına ait geçici etkileşim durumu
 // Ephemeral UI-thread-only interaction state (hover, drag, focus, optimistic levels)
 pub struct UiInteraction {
-    pub view: UiView,
     pub hovered: Option<HitTarget>,
     pub focused_row: Option<usize>,
     pub focused_target: Option<HitTarget>,
     pub dragging_monitor: Option<MonitorId>,
     pub dragging_contrast: Option<MonitorId>,
     pub expanded_monitors: HashSet<MonitorId>,
-    pub draft: ScheduleDraft,
     pub optimistic_levels: HashMap<MonitorId, u8>,
     pub optimistic_contrast: HashMap<MonitorId, u8>,
     pub last_refresh: Instant,
     pub visible: bool,
     pub tracking_mouse_leave: bool,
+    // Ön ayar şeridi kaydırması ve basılı etkileşimi / Preset strip scroll offset and the active press
+    pub strip_scroll: f32,
+    pub strip_press: Option<crate::ui::input_strip::StripPress>,
 }
 
 impl Default for UiInteraction {
     fn default() -> Self {
         Self {
-            view: UiView::Main,
             hovered: None,
             focused_row: None,
             focused_target: None,
             dragging_monitor: None,
             dragging_contrast: None,
             expanded_monitors: HashSet::new(),
-            draft: ScheduleDraft::default(),
             optimistic_levels: HashMap::new(),
             optimistic_contrast: HashMap::new(),
             last_refresh: Instant::now(),
             visible: false,
             tracking_mouse_leave: false,
+            strip_scroll: 0.0,
+            strip_press: None,
         }
     }
 }

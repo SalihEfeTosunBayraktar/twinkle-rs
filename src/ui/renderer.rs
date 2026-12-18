@@ -20,7 +20,7 @@ use crate::ui::layout::{FlyoutLayout, RectF};
 use crate::ui::renderer_main::{
     draw_empty_or_loading, draw_error_banner, draw_header, draw_monitor_row,
 };
-use crate::ui::renderer_settings::draw_settings_view;
+use crate::ui::renderer_strip::draw_strip;
 use crate::ui::renderer_tooltip::draw_tooltip;
 use crate::ui::state::{UiInteraction, UiSnapshot};
 
@@ -36,6 +36,8 @@ pub struct RenderCtx<'a> {
     pub locale: &'a LocaleBundle,
     pub formats: &'a TextFormats,
     pub brushes: &'a PaletteBrushes,
+    // Koyu tema mı (ön ayar renk tonu seçimi) / Whether the theme is dark (preset tone selection)
+    pub dark: bool,
 }
 
 // Direct2D1 + DirectWrite donanım hızlandırmalı açılır panel çizicisi
@@ -111,6 +113,7 @@ impl FlyoutRenderer {
         let ctx = RenderCtx {
             rt: &rt, dwrite: &self.dwrite, layout, snapshot, interaction, app, theme, locale,
             formats: &self.formats, brushes: &brushes,
+            dark: std::ptr::eq(palette, &theme.dark),
         };
         draw_frame(&ctx);
         self.brushes = Some((palette as *const ThemePalette as usize, brushes));
@@ -183,9 +186,7 @@ pub(crate) fn draw_frame(ctx: &RenderCtx<'_>) {
         draw_error_banner(ctx, banner, err_msg);
     }
 
-    if let Some(settings_layout) = &ctx.layout.settings {
-        draw_settings_view(ctx, settings_layout);
-    } else if let Some(empty_rect) = ctx.layout.empty_state_rect {
+    if let Some(empty_rect) = ctx.layout.empty_state_rect {
         draw_empty_or_loading(ctx, empty_rect);
     } else {
         for (idx, row) in ctx.layout.monitor_rows.iter().enumerate() {
@@ -196,5 +197,6 @@ pub(crate) fn draw_frame(ctx: &RenderCtx<'_>) {
             }
         }
     }
+    draw_strip(ctx);
     draw_tooltip(ctx);
 }

@@ -8,6 +8,9 @@ use crate::model::{
 };
 use crate::ports::{AutostartGateway, DisplayBackend, SettingsRepository};
 use crate::service::coordinator_settings::repair_autostart;
+use crate::service::coordinator_profiles::ProfileState;
+use crate::service::override_stack::OverrideStack;
+use crate::service::ramp::Ramp;
 
 // Tüm monitör parlaklık, bağlı mod, zamanlayıcı ve ayar akışını yöneten servis
 // Application coordinator orchestrating monitors, linked mode, schedules, and settings
@@ -18,6 +21,12 @@ pub struct BrightnessCoordinator {
     pub(super) config: AppConfig,
     pub(super) monitors: Vec<MonitorInfo>,
     pub(super) settings: UserSettings,
+    // Sürmekte olan zamanlı/boşta geçiş / In-flight scheduled or idle ramp
+    pub(super) ramp: Option<Ramp>,
+    // Geçici geçersiz kılma katmanları / Temporary override layers
+    pub(super) overrides: OverrideStack,
+    // Uygulama profili durumu (Q25) / App profile state (Q25)
+    pub(super) profiles: ProfileState,
 }
 
 impl BrightnessCoordinator {
@@ -48,6 +57,9 @@ impl BrightnessCoordinator {
             config,
             monitors: Vec::new(),
             settings,
+            ramp: None,
+            overrides: OverrideStack::default(),
+            profiles: ProfileState::default(),
         })
     }
 
@@ -78,6 +90,7 @@ impl BrightnessCoordinator {
         id: &MonitorId,
         target: BrightnessLevel,
     ) -> Result<(), AppError> {
+        self.begin_manual_change();
         let clamped = self.clamp_to_config(target);
         if self.settings.linked {
             return self.set_linked_brightness(clamped);
@@ -112,6 +125,7 @@ impl BrightnessCoordinator {
     // Aktif monitörlere ofset ve yapılandırma sınırlarını koruyarak parlaklık uygular
     // Applies brightness across all non-offline monitors with per-monitor offsets and config bounds
     pub fn set_linked_brightness(&mut self, target: BrightnessLevel) -> Result<(), AppError> {
+        self.ramp = None;
         let base = self.clamp_to_config(target);
         let min = self.config.brightness.min_brightness;
         let max = self.config.brightness.max_brightness;

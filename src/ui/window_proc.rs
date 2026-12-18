@@ -1,11 +1,9 @@
 use std::cell::RefCell;
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
-use windows::Win32::Graphics::Gdi::{BeginPaint, EndPaint, InvalidateRect, ScreenToClient, PAINTSTRUCT};
-use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
+use windows::Win32::Graphics::Gdi::{BeginPaint, EndPaint, ScreenToClient, PAINTSTRUCT};
 use windows::Win32::UI::WindowsAndMessaging::{
-    DefWindowProcW, DestroyWindow, GetWindowLongPtrW, PostQuitMessage, SetForegroundWindow,
-    ShowWindow, GWLP_USERDATA, SW_HIDE, SW_SHOW, WA_INACTIVE, WM_ACTIVATE, WM_CHAR, WM_COMMAND,
+    DefWindowProcW, GetWindowLongPtrW, PostQuitMessage, GWLP_USERDATA, WA_INACTIVE, WM_ACTIVATE, WM_COMMAND,
     WM_DESTROY, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
     WM_MOUSEWHEEL, WM_PAINT, WM_SETTINGCHANGE, WM_TIMER,
 };
@@ -18,12 +16,13 @@ use crate::ui::osd::OSD_TIMER_ID;
 use crate::ui::tray_recovery::{
     handle_taskbar_created, handle_tray_retry_timer, is_taskbar_created, TRAY_RETRY_TIMER_ID,
 };
-use crate::ui::tray::{show_context_menu, WM_APP_TRAY};
+use crate::ui::settings_window::window::WM_APP_SETTINGS_CLOSED;
+use crate::ui::tray::WM_APP_TRAY;
 use crate::ui::tray_wheel::WM_APP_TRAY_WHEEL;
 use crate::ui::window::{DeferredWinAction, FlyoutApp};
 use crate::ui::window_events::{handle_display_change, handle_dpi_changed, handle_mouse_leave, handle_setting_change};
 use crate::ui::window_tray::{handle_osd_timer, handle_tray_command, handle_tray_msg, handle_tray_wheel};
-use crate::ui::window_position::position_flyout;
+use crate::ui::window_actions::{execute_deferred_action, invalidate_hwnd};
 use crate::ui::window_win32::{px_to_dip, track_mouse_leave, window_dpi};
 use crate::ui::worker::WM_APP_STATE_UPDATED;
 
@@ -100,6 +99,10 @@ fn dispatch_app_message(
         WM_APP_STATE_UPDATED => app.handle_state_updated(),
         WM_APP_TRAY => handle_tray_msg(&mut app, (lparam.0 & 0xFFFF) as u32),
         WM_APP_TRAY_WHEEL => handle_tray_wheel(&mut app, wparam, lparam),
+        crate::ui::foreground::WM_APP_FOREGROUND => {
+            app.forward_foreground(wparam);
+            DeferredWinAction::None
+        }
         WM_COMMAND => handle_tray_command(&mut app, wparam.0 & 0xFFFF),
         WM_TIMER if wparam.0 == OSD_TIMER_ID => handle_osd_timer(&mut app),
         WM_TIMER if wparam.0 == TRAY_RETRY_TIMER_ID => {
@@ -113,8 +116,10 @@ fn dispatch_app_message(
         WM_ACTIVATE => DeferredWinAction::None,
         WM_SETTINGCHANGE => handle_setting_change(&mut app, lparam),
         WM_DISPLAYCHANGE => handle_display_change(&mut app),
-        WM_CHAR => char::from_u32(wparam.0 as u32)
-            .map_or(DeferredWinAction::None, |ch| app.handle_char(ch)),
+        WM_APP_SETTINGS_CLOSED => {
+            app.settings_window = None;
+            DeferredWinAction::None
+        }
         WM_MOUSELEAVE => handle_mouse_leave(&mut app),
         WM_MOUSEMOVE | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_MOUSEWHEEL | WM_KEYDOWN => {
             dispatch_input(&mut app, hwnd, msg, wparam, lparam)
@@ -122,47 +127,6 @@ fn dispatch_app_message(
         _ => return DispatchResult::Unhandled,
     };
     DispatchResult::Handled(action)
-}
-
-fn execute_deferred_action(hwnd: HWND, cell: &RefCell<FlyoutApp>, action: DeferredWinAction) {
-    match action {
-        DeferredWinAction::None => {}
-        DeferredWinAction::Invalidate => invalidate_hwnd(hwnd),
-        DeferredWinAction::SetCapture { invalidate } => {
-            unsafe { SetCapture(hwnd) };
-            if invalidate { invalidate_hwnd(hwnd); }
-        }
-        DeferredWinAction::ReleaseCapture { invalidate } => {
-            unsafe { let _ = ReleaseCapture(); }
-            if invalidate { invalidate_hwnd(hwnd); }
-        }
-        DeferredWinAction::Resize { width, height, show, invalidate } => {
-            resize_and_sync(hwnd, cell, width, height, show);
-            if invalidate { invalidate_hwnd(hwnd); }
-        }
-        DeferredWinAction::ShowFlyout { width, height } => {
-            resize_and_sync(hwnd, cell, width, height, true);
-            unsafe { let _ = ShowWindow(hwnd, SW_SHOW); let _ = SetForegroundWindow(hwnd); }
-            invalidate_hwnd(hwnd);
-        }
-        DeferredWinAction::HideFlyout => unsafe {
-            let _ = ReleaseCapture();
-            let _ = ShowWindow(hwnd, SW_HIDE);
-        },
-        DeferredWinAction::ShowContextMenu { locale, linked } => show_context_menu(hwnd, &locale, linked),
-        DeferredWinAction::DestroyWindow => unsafe { let _ = DestroyWindow(hwnd); },
-    }
-}
-
-fn resize_and_sync(hwnd: HWND, cell: &RefCell<FlyoutApp>, width: f32, height: f32, show: bool) {
-    let (w, h, dpi) = position_flyout(hwnd, width, height, show);
-    if let Ok(mut app) = cell.try_borrow_mut() {
-        app.apply_resized(w, h, dpi);
-    }
-}
-
-fn invalidate_hwnd(hwnd: HWND) {
-    unsafe { let _ = InvalidateRect(hwnd, None, false); }
 }
 
 fn dispatch_input(
@@ -185,7 +149,7 @@ fn dispatch_input(
         };
     }
     if msg == WM_LBUTTONUP {
-        let out = handle_left_up(&mut app.interaction);
+        let out = handle_left_up(&ctx, &mut app.interaction);
         return DeferredWinAction::ReleaseCapture { invalidate: out.needs_repaint };
     }
     let out = match msg {

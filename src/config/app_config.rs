@@ -1,6 +1,10 @@
 use serde::Deserialize;
 
+use crate::config::behavior_config::{IdleConfig, TransitionConfig};
 use crate::config::osd_config::OsdConfig;
+use crate::config::app_profiles_config::AppProfilesConfig;
+use crate::config::presets_config::PresetsConfig;
+use crate::config::settings_window_config::SettingsWindowConfig;
 use crate::config::shell_config::ShellConfig;
 use crate::model::{AppError, Language, ThemeMode, PERCENT_MAX};
 
@@ -71,6 +75,16 @@ pub struct AppConfig {
     pub osd: OsdConfig,
     #[serde(default)]
     pub shell: ShellConfig,
+    #[serde(default)]
+    pub settings_window: SettingsWindowConfig,
+    #[serde(default)]
+    pub presets: PresetsConfig,
+    #[serde(default)]
+    pub app_profiles: AppProfilesConfig,
+    #[serde(default)]
+    pub transitions: TransitionConfig,
+    #[serde(default)]
+    pub idle: IdleConfig,
 }
 
 impl AppConfig {
@@ -107,6 +121,18 @@ impl AppConfig {
             return Err(AppError::Config(
                 "flyout_width, row_height, and max_schedules must be positive".to_string(),
             ));
+        }
+        if !self.settings_window.is_valid() {
+            return Err(AppError::Config("invalid [settings_window] geometry in app.toml".to_string()));
+        }
+        if !self.presets.is_valid() {
+            return Err(AppError::Config("invalid [presets] limits or geometry in app.toml".to_string()));
+        }
+        if !self.app_profiles.is_valid() {
+            return Err(AppError::Config("invalid [app_profiles] values in app.toml".to_string()));
+        }
+        if !self.transitions.is_valid() || !self.idle.is_valid() {
+            return Err(AppError::Config("invalid [transitions] or [idle] values in app.toml".to_string()));
         }
         if !self.osd.is_valid() {
             return Err(AppError::Config("invalid [osd] timings or geometry in app.toml".to_string()));

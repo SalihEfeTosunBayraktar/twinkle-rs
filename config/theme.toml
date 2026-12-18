@@ -51,3 +51,115 @@ focus_ring = "#4CC2FFFF"
 value_font_size = 20.0
 icon_size = 18.0
 border_width = 1.0
+
+# Ayarlar penceresi: yazı boyutları (DIP) ve Windows 11 yüzey renkleri (yarı saydam, Mica üstünde)
+# Settings window: font sizes (DIPs) and Windows 11 surface colors (translucent, drawn over Mica)
+[settings_window]
+page_title_size = 28.0
+section_size = 14.0
+body_size = 14.0
+caption_size = 12.0
+nav_icon_size = 16.0
+card_icon_size = 20.0
+control_icon_size = 16.0
+empty_icon_size = 40.0
+empty_title_size = 20.0
+
+[settings_window.light]
+background = "#F3F3F3FF"
+card = "#FFFFFFB3"
+card_border = "#0000000F"
+nav_hover = "#00000006"
+nav_selected = "#00000009"
+control = "#FFFFFFB3"
+control_hover = "#F9F9F980"
+control_pressed = "#F9F9F94D"
+control_border = "#00000017"
+control_strong = "#00000072"
+text_on_accent = "#FFFFFFFF"
+focus_outer = "#000000E4"
+scrollbar = "#00000072"
+
+[settings_window.dark]
+background = "#202020FF"
+card = "#FFFFFF0D"
+card_border = "#00000019"
+nav_hover = "#FFFFFF0A"
+nav_selected = "#FFFFFF0F"
+control = "#FFFFFF0F"
+control_hover = "#FFFFFF15"
+control_pressed = "#FFFFFF08"
+control_border = "#FFFFFF17"
+control_strong = "#FFFFFF8B"
+text_on_accent = "#000000FF"
+focus_outer = "#FFFFFFFF"
+scrollbar = "#FFFFFF8B"
+
+# Ön ayar renkleri: sakin, düşük doygunluklu tonlar; her renk açık ve koyu temada ayrı ayarlanır.
+# tint_alpha karo dolgusunun, border_alpha çerçevenin renk yoğunluğudur
+# Preset colors: calm, low-saturation tones, tuned separately for light and dark themes.
+# tint_alpha is the tile fill strength, border_alpha the outline strength
+[presets]
+tint_alpha = 0.16
+tint_hover_alpha = 0.26
+border_alpha = 0.38
+
+[[presets.palette]]
+key = "sage"
+light = "#5E8C76"
+dark = "#86B5A0"
+
+[[presets.palette]]
+key = "teal"
+light = "#3F8F94"
+dark = "#6FB8BC"
+
+[[presets.palette]]
+key = "sky"
+light = "#4F8FC0"
+dark = "#7FB4DE"
+
+[[presets.palette]]
+key = "indigo"
+light = "#6272B8"
+dark = "#8C9BE0"
+
+[[presets.palette]]
+key = "lavender"
+light = "#8A74B8"
+dark = "#B09DDD"
+
+[[presets.palette]]
+key = "rose"
+light = "#B8688A"
+dark = "#DE95B3"
+
+[[presets.palette]]
+key = "coral"
+light = "#C3705F"
+dark = "#E79C8B"
+
+[[presets.palette]]
+key = "amber"
+light = "#B98A3C"
+dark = "#E0B866"
+
+[[presets.palette]]
+key = "sand"
+light = "#A39373"
+dark = "#CBBC9B"
+
+[[presets.palette]]
+key = "moss"
+light = "#7E9547"
+dark = "#A6BD73"
+
+[[presets.palette]]
+key = "slate"
+light = "#6B7A8C"
+dark = "#9AA9BB"
+
+[[presets.palette]]
+key = "mauve"
+light = "#A0707F"
+dark = "#C99AA8"

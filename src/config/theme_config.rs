@@ -1,6 +1,8 @@
 use serde::Deserialize;
 
 use crate::config::osd_config::OsdThemeMetrics;
+use crate::config::presets_config::{PresetsTheme, RawPresetsTheme};
+use crate::config::settings_window_theme::{RawSettingsWindowTheme, SettingsWindowTheme};
 use crate::model::AppError;
 
 // Hex renk çözümleme sabitleri / Hex color parsing constants
@@ -118,6 +120,9 @@ struct RawThemeConfig {
     slider: SliderMetrics,
     #[serde(default)]
     osd: OsdThemeMetrics,
+    settings_window: RawSettingsWindowTheme,
+    #[serde(default)]
+    presets: RawPresetsTheme,
     light: RawPalette,
     dark: RawPalette,
 }
@@ -172,6 +177,8 @@ pub struct ThemeConfig {
     pub font_sizes: FontSizes,
     pub slider: SliderMetrics,
     pub osd: OsdThemeMetrics,
+    pub settings_window: SettingsWindowTheme,
+    pub presets: PresetsTheme,
     pub light: ThemePalette,
     pub dark: ThemePalette,
 }
@@ -200,6 +207,8 @@ impl ThemeConfig {
             font_sizes: raw.font_sizes,
             slider: raw.slider,
             osd: raw.osd,
+            settings_window: SettingsWindowTheme::try_from_raw(raw.settings_window)?,
+            presets: PresetsTheme::try_from_raw(raw.presets)?,
             light: ThemePalette::try_from_raw(&raw.light)?,
             dark: ThemePalette::try_from_raw(&raw.dark)?,
         })

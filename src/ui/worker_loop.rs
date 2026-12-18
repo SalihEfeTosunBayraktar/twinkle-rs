@@ -10,6 +10,7 @@ use crate::service::{BrightnessCoordinator, TimeOfDayScheduler};
 use crate::ui::state::{UiCommand, UiSnapshot};
 use crate::ui::worker::UiNotifier;
 use crate::ui::worker_commands::{drain_and_coalesce, execute_command};
+use crate::ui::worker_transitions::TransitionPoll;
 
 const WORKER_POLL_SLICE: Duration = Duration::from_millis(50);
 
@@ -19,6 +20,7 @@ struct PollState {
     last_probe: Instant,
     schedule_interval: Duration,
     reprobe_interval: Duration,
+    transitions: TransitionPoll,
 }
 
 // Offline monitör varsa ve son yoklamadan yeterli süre geçtiyse yeniden yoklanmalı
@@ -45,6 +47,7 @@ pub(crate) fn run_worker(
         last_probe: Instant::now(),
         schedule_interval: Duration::from_secs(coordinator.config().timing.schedule_poll_secs.max(1)),
         reprobe_interval: Duration::from_secs(shell.offline_reprobe_secs.max(1)),
+        transitions: TransitionPoll::new(&coordinator),
     };
 
     let last_err = coordinator.refresh_monitors().err().map(Arc::new);
@@ -96,6 +99,9 @@ fn poll_periodic_tasks(
         poll.last_probe = Instant::now();
         let err = coordinator.refresh_monitors().err().map(Arc::new);
         publish(snapshot, coordinator, false, err, notifier);
+    }
+    if poll.transitions.poll(coordinator) {
+        publish(snapshot, coordinator, false, None, notifier);
     }
     if poll.last_schedule_check.elapsed() >= poll.schedule_interval {
         poll.last_schedule_check = Instant::now();

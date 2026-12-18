@@ -39,6 +39,7 @@ fn save_and_load_roundtrip_creates_directories() {
         minute: 0,
         brightness: BrightnessLevel::clamped(25, 0, 100),
         enabled: true,
+        trigger: Default::default(),
     });
 
     repo.save(&custom).unwrap();

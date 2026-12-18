@@ -25,7 +25,7 @@ use crate::ui::layout::compute_layout;
 use crate::ui::osd_render::OsdBitmap;
 use crate::ui::osd_render_tests::encode_png;
 use crate::ui::renderer::{draw_frame, PaletteBrushes, RenderCtx};
-use crate::ui::state::{UiInteraction, UiSnapshot, UiView};
+use crate::ui::state::{UiInteraction, UiSnapshot};
 
 const DPI: f32 = 192.0;
 const CHROMA_THRESHOLD: i32 = 24;
@@ -55,7 +55,7 @@ fn snapshot() -> UiSnapshot {
 // Draws the real flyout offscreen with D2D into a DIB; returns BGRA pixels and size
 fn render(bundle: &ConfigBundle, palette: &ThemePalette, mode: D2D1_ALPHA_MODE) -> (u32, u32, Vec<u32>) {
     let snap = snapshot();
-    let layout = compute_layout(&bundle.app.ui, UiView::Main, &snap, &HashSet::new());
+    let layout = compute_layout(&bundle.app.ui, &snap, &HashSet::new());
     let (w, h) = ((layout.width * DPI / 96.0) as i32, (layout.height * DPI / 96.0) as i32);
     let bitmap = OsdBitmap::create(w, h).unwrap();
     let d2d: ID2D1Factory = unsafe { D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None) }.unwrap();
@@ -82,6 +82,7 @@ fn render(bundle: &ConfigBundle, palette: &ThemePalette, mode: D2D1_ALPHA_MODE) 
     let ctx = RenderCtx {
         rt: &rt, dwrite: &dwrite, layout: &layout, snapshot: &snap, interaction: &interaction,
         app: &bundle.app, theme: &bundle.theme, locale, formats: &formats, brushes: &brushes,
+        dark: std::ptr::eq(palette, &bundle.theme.dark),
     };
     draw_frame(&ctx);
     unsafe { rt.EndDraw(None, None) }.unwrap();

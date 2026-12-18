@@ -50,8 +50,8 @@
       <sub><strong>Expandable DDC/CI Contrast</strong> &mdash; Per-monitor VCP 0x12 &amp; tooltips</sub>
     </td>
     <td align="center" valign="top">
-      <img src="assets/screenshots/settings-dark.png" alt="Settings &amp; Schedules" width="320" /><br />
-      <sub><strong>Settings &amp; Schedules</strong> &mdash; Autostart, themes, EN/TR, time rules</sub>
+      <img src="assets/screenshots/settings-dark.png" alt="Settings window" width="320" /><br />
+      <sub><strong>Settings Window</strong> &mdash; Windows 11 style categories: General, Schedule, Presets, App profiles, Idle dimming</sub>
     </td>
   </tr>
 </table>

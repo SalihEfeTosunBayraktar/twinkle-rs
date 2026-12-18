@@ -10,14 +10,13 @@ const GLYPH_MONITOR: &str = "\u{E7F4}";
 const GLYPH_LINK: &str = "\u{E71B}";
 const GLYPH_REFRESH: &str = "\u{E72C}";
 const GLYPH_SETTINGS: &str = "\u{E713}";
-const GLYPH_BACK: &str = "\u{E72B}";
 const GLYPH_DELETE: &str = "\u{E74D}";
 const GLYPH_CHEVRON_DOWN: &str = "\u{E70D}";
 const GLYPH_CHEVRON_UP: &str = "\u{E70E}";
 const GLYPH_BRIGHTNESS: &str = "\u{E706}";
 
 // Verilen glifi simge yazı tipiyle merkeze çizer / Draws a centered Segoe Fluent Icons glyph
-fn draw_glyph(
+pub fn draw_glyph(
     rt: &ID2D1RenderTarget,
     format: &IDWriteTextFormat,
     rect: RectF,
@@ -75,16 +74,6 @@ pub fn draw_gear(
     brush: &ID2D1SolidColorBrush,
 ) {
     draw_glyph(rt, format, rect, GLYPH_SETTINGS, brush);
-}
-
-// Geri dönüş oku simgesi / Back arrow glyph
-pub fn draw_back_arrow(
-    rt: &ID2D1RenderTarget,
-    format: &IDWriteTextFormat,
-    rect: RectF,
-    brush: &ID2D1SolidColorBrush,
-) {
-    draw_glyph(rt, format, rect, GLYPH_BACK, brush);
 }
 
 // Çöp kutusu silme simgesi / Trash delete glyph

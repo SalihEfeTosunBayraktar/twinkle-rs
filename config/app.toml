@@ -57,3 +57,105 @@ offline_reprobe_secs = 30
 worker_join_timeout_ms = 3000
 paint_retry_max = 3
 wheel_refresh_idle_ms = 2000
+
+# Ayarlar penceresi (Windows 11 Ayarlar tarzı): ölçüler DIP; mica=false düz arka plan kullanır;
+# nav_compact_below altında gezinme yalnız simgeye daralır; scroll_step tekerlek çentiği başına DIP
+# Settings window (Windows 11 Settings style): sizes in DIPs; mica=false uses a solid background;
+# below nav_compact_below the navigation collapses to icons; scroll_step is DIPs per wheel notch
+[settings_window]
+default_width = 980
+default_height = 700
+min_width = 640
+min_height = 480
+mica = true
+nav_width = 280
+nav_compact_width = 56
+nav_compact_below = 860
+nav_pad = 8
+nav_item_height = 36
+nav_item_gap = 4
+content_pad_x = 32
+content_max_width = 1000
+header_height = 68
+content_bottom_pad = 32
+card_height = 68
+card_gap = 4
+card_pad_x = 16
+card_icon_column = 40
+card_min_text_width = 200
+section_height = 32
+section_gap = 20
+control_height = 32
+control_gap = 8
+toggle_width = 40
+toggle_height = 20
+toggle_label_width = 44
+segment_width = 96
+slider_width = 200
+time_input_width = 88
+brightness_input_width = 72
+button_width = 96
+button_char_width = 7
+button_pad = 28
+coord_input_width = 112
+icon_button_size = 32
+empty_height = 200
+name_input_width = 200
+picker_tile_size = 40
+picker_icon_size = 20
+picker_gap = 6
+swatch_size = 28
+corner_radius = 4
+scroll_step = 64
+
+# Ön ayarlar: sınırlar ve ölçüler (DIP). Film şeridi açılır panelde monitör satırlarının altındadır;
+# scroll_step tekerlek çentiği başına DIP, drag_threshold sürükleme sayılması için gereken hareket (DIP)
+# Presets: limits and sizes (DIPs). The filmstrip sits under the monitor rows of the flyout;
+# scroll_step is DIPs per wheel notch, drag_threshold is the movement that turns a press into a drag
+[presets]
+max_presets = 24
+max_name_len = 24
+strip_top_gap = 4
+tile_width = 72
+tile_height = 62
+tile_gap = 8
+tile_radius = 10
+tile_icon_size = 22
+tile_label_height = 18
+scroll_step = 80
+fade_width = 28
+drag_threshold = 4
+# Renk anahtarları: seçici sırası ve yeni ön ayarların sırayla aldığı renkler (tonlar theme.toml'da)
+# Color keys: picker order and the colors new presets receive in turn (tones live in theme.toml)
+color_keys = ["sage", "sky", "lavender", "amber", "rose", "teal", "coral", "indigo", "moss", "sand", "slate", "mauve"]
+default_icon = "sun"
+
+# Parlaklık geçişleri: varsayılan/üst süre (dk), adım aralığı (ms), süre bitince son yazım denemesi, güneş kaydırma sınırı (dk)
+# Brightness transitions: default/max ramp (min), step interval (ms), final-write retries after the ramp ended, solar offset bound (min)
+[transitions]
+default_ramp_minutes = 15
+max_ramp_minutes = 60
+ramp_step_ms = 1000
+final_retry_max = 5
+max_solar_offset_min = 180
+locate_timeout_secs = 10
+
+# Boşta karartma: varsayılanlar ve sınırlar (dk, %, sn); yoklama karartma yokken sn, karartılmışken ms
+# Idle dimming: defaults and bounds (min, %, s); polling in s when not dimmed, in ms while dimmed
+[idle]
+default_minutes = 5
+min_minutes = 1
+max_minutes = 60
+default_level = 40
+min_level = 5
+default_ramp_secs = 20
+max_ramp_secs = 120
+poll_secs = 5
+dimmed_poll_ms = 250
+
+# Uygulama profilleri: kural sınırı, geçiş süresi (ms, 0 = anında), yeni kuralın varsayılan parlaklığı (%)
+# App profiles: rule limit, ramp time (ms, 0 = instant) and default brightness (%) of a new rule
+[app_profiles]
+max_profiles = 24
+ramp_ms = 400
+default_brightness = 30

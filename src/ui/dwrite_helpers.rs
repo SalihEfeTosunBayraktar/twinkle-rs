@@ -5,7 +5,7 @@ use windows::Win32::Graphics::DirectWrite::{
     DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_WEIGHT, DWRITE_FONT_WEIGHT_NORMAL,
     DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, DWRITE_TEXT_ALIGNMENT,
     DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_TEXT_ALIGNMENT_TRAILING,
-    DWRITE_TEXT_METRICS, DWRITE_WORD_WRAPPING_NO_WRAP,
+    DWRITE_TEXT_METRICS, DWRITE_TRIMMING, DWRITE_TRIMMING_GRANULARITY_CHARACTER, DWRITE_WORD_WRAPPING_NO_WRAP,
 };
 
 use crate::config::ThemeConfig;
@@ -24,6 +24,8 @@ pub struct TextFormats {
     pub caption_left: IDWriteTextFormat,
     pub caption_center: IDWriteTextFormat,
     pub icon: IDWriteTextFormat,
+    // Ön ayar karosu etiketi: ortalı, taşarsa "…" / Preset tile label: centered, ellipsis on overflow
+    pub tile_label: IDWriteTextFormat,
 }
 
 impl TextFormats {
@@ -34,6 +36,8 @@ impl TextFormats {
             &theme.icon_font_family,
             &theme.icon_font_fallback,
         );
+        let tile_label = create_text_format(dwrite, f, theme.font_sizes.caption, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_CENTER)?;
+        set_ellipsis(dwrite, &tile_label);
         Ok(Self {
             title_left: create_text_format(dwrite, f, theme.font_sizes.title, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_LEADING)?,
             body_left: create_text_format(dwrite, f, theme.font_sizes.body, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_LEADING)?,
@@ -42,6 +46,7 @@ impl TextFormats {
             caption_left: create_text_format(dwrite, f, theme.font_sizes.caption, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_LEADING)?,
             caption_center: create_text_format(dwrite, f, theme.font_sizes.caption, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_CENTER)?,
             icon: create_text_format(dwrite, icon_family, theme.icon_size, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_CENTER)?,
+            tile_label,
         })
     }
 }
@@ -129,6 +134,17 @@ pub fn measure_text_width(
         }
     }
     (text.chars().count() as f32) * FALLBACK_CHAR_WIDTH
+}
+
+// Taşan metin "…" ile biter / Overflowing text ends with an ellipsis
+fn set_ellipsis(dwrite: &IDWriteFactory, format: &IDWriteTextFormat) {
+    let trimming = DWRITE_TRIMMING { granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER, delimiter: 0, delimiterCount: 0 };
+    // SAFETY: Valid factory and format; the sign object is reference counted by DirectWrite.
+    unsafe {
+        if let Ok(sign) = dwrite.CreateEllipsisTrimmingSign(format) {
+            let _ = format.SetTrimming(&trimming, &sign);
+        }
+    }
 }
 
 #[cfg(test)]

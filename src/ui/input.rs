@@ -1,11 +1,12 @@
 use crate::config::AppConfig;
+use crate::ui::input_strip::{strip_down, strip_drag, strip_up, strip_wheel};
 use crate::ui::input_actions::{
     activate_target, apply_active_drag, apply_contrast_x, apply_slider_x, step_row_brightness,
     step_row_contrast,
 };
-pub use crate::ui::input_keyboard::{handle_char_input, handle_key_down};
+pub use crate::ui::input_keyboard::handle_key_down;
 use crate::ui::layout::{hit_test, FlyoutLayout};
-use crate::ui::state::{HitTarget, UiInteraction, UiSnapshot, UiView};
+use crate::ui::state::{HitTarget, UiInteraction, UiSnapshot};
 use crate::ui::worker::WorkerHandle;
 
 // Girdi işleyicileri için ortak bağlam / Shared context for mouse and keyboard handlers
@@ -23,10 +24,12 @@ pub struct InputOutcome {
     pub needs_repaint: bool,
     pub needs_resize: bool,
     pub hide_flyout: bool,
+    // Panel gizlenip ayarlar penceresi açılmalı / Hide the flyout and open the settings window
+    pub open_settings: bool,
 }
 
 pub fn handle_mouse_move(x: f32, y: f32, ctx: &InputCtx<'_>, interaction: &mut UiInteraction) -> InputOutcome {
-    if apply_active_drag(x, ctx, interaction) {
+    if strip_drag(x, ctx, interaction) || apply_active_drag(x, ctx, interaction) {
         return InputOutcome { needs_repaint: true, ..Default::default() };
     }
     let next_hover = hit_test(ctx.layout, x, y);
@@ -38,21 +41,17 @@ pub fn handle_mouse_move(x: f32, y: f32, ctx: &InputCtx<'_>, interaction: &mut U
 }
 
 pub fn handle_left_down(x: f32, y: f32, ctx: &InputCtx<'_>, interaction: &mut UiInteraction) -> (InputOutcome, bool) {
-    let had_active_draft = interaction.draft.active_field.is_some();
     interaction.focused_target = None;
-    let Some(target) = hit_test(ctx.layout, x, y) else {
-        interaction.draft.blur();
-        return (InputOutcome { needs_repaint: had_active_draft, ..Default::default() }, false);
-    };
-    if !matches!(target, HitTarget::DraftTimeInput | HitTarget::DraftBrightnessInput) {
-        interaction.draft.blur();
+    if let Some(outcome) = strip_down(x, y, ctx, interaction) {
+        return (outcome, true);
     }
+    let Some(target) = hit_test(ctx.layout, x, y) else {
+        return (InputOutcome::default(), false);
+    };
     if let Some(outcome) = try_start_slider_drag(target, x, ctx, interaction) {
         return (outcome, true);
     }
-    let mut out = activate_target(target, ctx, interaction);
-    out.needs_repaint |= had_active_draft;
-    (out, false)
+    (activate_target(target, ctx, interaction), false)
 }
 
 fn try_start_slider_drag(target: HitTarget, x: f32, ctx: &InputCtx<'_>, interaction: &mut UiInteraction) -> Option<InputOutcome> {
@@ -77,13 +76,19 @@ fn try_start_slider_drag(target: HitTarget, x: f32, ctx: &InputCtx<'_>, interact
     }
 }
 
-pub fn handle_left_up(interaction: &mut UiInteraction) -> InputOutcome {
+pub fn handle_left_up(ctx: &InputCtx<'_>, interaction: &mut UiInteraction) -> InputOutcome {
+    if let Some(outcome) = strip_up(ctx, interaction) {
+        return outcome;
+    }
     let dragged = interaction.dragging_monitor.take().is_some() | interaction.dragging_contrast.take().is_some();
     InputOutcome { needs_repaint: dragged, ..Default::default() }
 }
 
 pub fn handle_mouse_wheel(x: f32, y: f32, wheel_delta: i16, ctx: &InputCtx<'_>, interaction: &mut UiInteraction) -> InputOutcome {
-    if interaction.view != UiView::Main || ctx.snapshot.monitors.is_empty() {
+    if let Some(outcome) = strip_wheel(x, y, wheel_delta, ctx, interaction) {
+        return outcome;
+    }
+    if ctx.snapshot.monitors.is_empty() {
         return InputOutcome::default();
     }
     let step = i16::from(ctx.app.brightness.default_step) * if wheel_delta >= 0 { 1 } else { -1 };

@@ -6,12 +6,14 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_LBUTTONUP, WM_MBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONUP,
 };
 
-use crate::ui::state::{UiCommand, UiSnapshot, UiView};
+use crate::model::PresetCommand;
+use crate::ui::state::{UiCommand, UiSnapshot};
 use crate::ui::tray::{
     CMD_EXIT, CMD_OPEN_PANEL, CMD_REFRESH, CMD_SETTINGS, CMD_TOGGLE_LINK, TRAY_ICON_UID,
 };
 use crate::config::ConfigBundle;
 use crate::ui::osd::Osd;
+use crate::ui::tray_presets::{menu_presets, preset_index};
 use crate::ui::osd_logic::{bar_fraction, osd_content, osd_value_text};
 use crate::ui::theme_resolver::{resolve_theme, select_palette};
 use crate::ui::tray_wheel::{
@@ -70,9 +72,11 @@ pub(crate) fn handle_tray_msg(app: &mut FlyoutApp, event: u32) -> DeferredWinAct
         WM_RBUTTONUP => {
             let snap = app.worker.snapshot();
             let locale = Box::new(app.config.locales.for_language(snap.settings.language).clone());
+            let presets = menu_presets(&snap.settings.presets, &snap.monitors);
             DeferredWinAction::ShowContextMenu {
                 locale,
                 linked: snap.settings.linked,
+                presets,
             }
         }
         _ => DeferredWinAction::None,
@@ -166,6 +170,16 @@ fn show_wheel_osd(app: &mut FlyoutApp, snap: &UiSnapshot, target: Option<usize>,
     osd.show(&content, &osd_value_text(content.value, locale), fraction, palette, tray);
 }
 
+// Menüden seçilen ön ayarı işçiye iletir / Sends the preset picked from the menu to the worker
+fn apply_menu_preset(app: &mut FlyoutApp, cmd_id: usize) -> DeferredWinAction {
+    let snap = app.worker.snapshot();
+    let preset = preset_index(cmd_id, snap.settings.presets.len()).and_then(|i| snap.settings.presets.get(i));
+    if let Some(preset) = preset {
+        app.worker.send(UiCommand::Preset(PresetCommand::Apply(preset.id.clone())));
+    }
+    DeferredWinAction::None
+}
+
 // Yerel tepsi bağlam menüsü komutlarını yürütür
 // Executes commands selected from the native Win32 tray context menu
 pub(crate) fn handle_tray_command(app: &mut FlyoutApp, cmd_id: usize) -> DeferredWinAction {
@@ -180,12 +194,17 @@ pub(crate) fn handle_tray_command(app: &mut FlyoutApp, cmd_id: usize) -> Deferre
             app.worker.send(UiCommand::ToggleLinked(next));
             DeferredWinAction::None
         }
-        CMD_SETTINGS => app.show_flyout(UiView::Settings),
+        CMD_SETTINGS => DeferredWinAction::OpenSettings,
+        id if preset_index(id, app.worker.snapshot().settings.presets.len()).is_some() => apply_menu_preset(app, id),
         CMD_EXIT => {
             // Pencere yıkılmadan önce kanca ve tepsi simgesini deterministik olarak kaldırır
             // Deterministically unhooks wheel listener and removes tray icon before DestroyWindow
             app.tray_wheel.take();
+            app.foreground_hook.take();
             app.tray.take();
+            if let Some(settings) = app.settings_window.take() {
+                return DeferredWinAction::DestroyWithSettings(settings);
+            }
             DeferredWinAction::DestroyWindow
         }
         _ => DeferredWinAction::None,

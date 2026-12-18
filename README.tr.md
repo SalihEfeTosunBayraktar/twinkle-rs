@@ -50,8 +50,8 @@
       <sub><strong>Açılabilir DDC/CI Kontrast</strong> &mdash; Monitör bazlı VCP 0x12 ve ipuçları</sub>
     </td>
     <td align="center" valign="top">
-      <img src="assets/screenshots/settings-dark.png" alt="Ayarlar ve Zamanlayıcı" width="320" /><br />
-      <sub><strong>Ayarlar ve Zamanlayıcı</strong> &mdash; Otomatik başlatma, tema, TR/EN, saat kuralları</sub>
+      <img src="assets/screenshots/settings-dark.png" alt="Ayarlar penceresi" width="320" /><br />
+      <sub><strong>Ayarlar Penceresi</strong> &mdash; Windows 11 tarzı kategoriler: Genel, Zamanlama, Ön ayarlar, Uygulama profilleri, Boşta karartma</sub>
     </td>
   </tr>
 </table>

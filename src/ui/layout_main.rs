@@ -70,7 +70,7 @@ pub fn build_main_layout(
         monitor_rows: rows,
         empty_state_rect: None,
         empty_refresh_btn: None,
-        settings: None,
+        strip: None,
     }
 }
 
@@ -96,7 +96,7 @@ fn build_empty_layout(
         monitor_rows: Vec::new(),
         empty_state_rect: Some(empty_rect),
         empty_refresh_btn: empty_btn,
-        settings: None,
+        strip: None,
     }
 }
 

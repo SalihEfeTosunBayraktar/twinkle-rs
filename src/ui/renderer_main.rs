@@ -1,11 +1,11 @@
 use crate::model::{AppError, MonitorInfo, MonitorStatus};
 use crate::ui::d2d_helpers::{draw_rounded_rect, draw_text, fill_circle, fill_rounded_rect};
 use crate::ui::icons::{
-    draw_back_arrow, draw_chevron, draw_gear, draw_laptop, draw_link, draw_monitor, draw_refresh,
+    draw_chevron, draw_gear, draw_laptop, draw_link, draw_monitor, draw_refresh,
 };
 use crate::ui::layout::{brightness_to_x, ContrastRowLayout, MonitorRowLayout, RectF};
 use crate::ui::renderer::RenderCtx;
-use crate::ui::state::{HitTarget, UiView};
+use crate::ui::state::HitTarget;
 
 const BUTTON_RADIUS: f32 = 6.0;
 const STATUS_DOT_RADIUS: f32 = 3.5;
@@ -13,16 +13,8 @@ const STATUS_DOT_RADIUS: f32 = 3.5;
 pub fn draw_header(ctx: &RenderCtx<'_>) {
     let b = ctx.brushes;
     let icon_fmt = &ctx.formats.icon;
-    let title = match ctx.interaction.view {
-        UiView::Main => &ctx.locale.app.title,
-        UiView::Settings => &ctx.locale.settings.title,
-    };
-    draw_text(ctx.rt, title, &ctx.formats.title_left, ctx.layout.header.title_rect, &b.text_pri);
+    draw_text(ctx.rt, &ctx.locale.app.title, &ctx.formats.title_left, ctx.layout.header.title_rect, &b.text_pri);
 
-    if let Some(back) = ctx.layout.header.back_btn {
-        draw_header_btn(ctx, back, HitTarget::BackButton, false);
-        draw_back_arrow(ctx.rt, icon_fmt, back, &b.text_pri);
-    }
     if let Some(link) = ctx.layout.header.link_btn {
         let active = ctx.snapshot.settings.linked;
         let hovered = ctx.interaction.hovered == Some(HitTarget::LinkButton);

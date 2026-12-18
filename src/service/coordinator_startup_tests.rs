@@ -11,7 +11,9 @@ fn autostart_toggle_and_schedule_application_sync_state_once() {
     initial.schedules.push(ScheduleEntry {
         id: "evening".into(), hour: 20, minute: 0,
         brightness: BrightnessLevel::clamped(30, 0, 100), enabled: true,
+        trigger: Default::default(),
     });
+    initial.ramp_minutes = Some(0);
     let backend = MockBackend::new(vec![monitor("M1", 80, MonitorStatus::Online)]);
     let repo = MockSettingsRepo::new(initial);
     let autostart = MockAutostart::new();

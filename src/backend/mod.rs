@@ -1,12 +1,14 @@
 // Windows ekran keşfi, WMI/LCD, DDC/CI ve sıcak bağlantı izleme arka ucu
 // Windows display discovery, WMI/LCD, DDC/CI, and hotplug watcher backend
 
+pub mod activity;
 pub mod ddc_ci;
 mod ddc_handles;
 pub mod ddc_helpers;
 mod ddc_vcp;
 pub mod display_config;
 pub mod fallback_names;
+pub mod geolocation;
 pub mod instance_id;
 pub mod lcd_ioctl;
 pub mod merge;

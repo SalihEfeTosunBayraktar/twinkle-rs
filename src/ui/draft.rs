@@ -1,11 +1,10 @@
 use crate::model::BrightnessLevel;
+pub use crate::ui::draft_geo::{GeoDraft, TriggerKind};
 
 // Zamanlama taslağı için varsayılan metin değerleri / Default text values for schedule draft
 pub const DEFAULT_DRAFT_TIME: &str = "21:00";
 pub const DEFAULT_DRAFT_BRIGHTNESS: &str = "50";
 
-const MAX_TIME_LEN: usize = 5;
-const MAX_BRIGHTNESS_LEN: usize = 3;
 const MAX_HOUR: u8 = 23;
 const MAX_MINUTE: u8 = 59;
 const CTRL_A_CHAR: char = '\u{1}';
@@ -16,6 +15,16 @@ const BACKSPACE_CHAR: char = '\u{8}';
 pub enum DraftField {
     Time,
     Brightness,
+    // Konum ve güneş kaydırması (Q23) / Location and solar offset (Q23)
+    Latitude,
+    Longitude,
+    Offset,
+    // Ön ayar adı (serbest metin) / Preset name (free text)
+    Name,
+    // Seçili ön ayarın yeniden adlandırma kutusu / Rename box of the selected preset
+    Rename,
+    // Uygulama profili için exe adı kutusu / Exe name box of the app profile page
+    AppExe,
 }
 
 // Ayarlar görünümündeki yeni zamanlama ekleme satırı metin durumu
@@ -24,6 +33,10 @@ pub enum DraftField {
 pub struct ScheduleDraft {
     pub time_text: String,
     pub brightness_text: String,
+    pub name_text: String,
+    pub rename_text: String,
+    pub exe_text: String,
+    pub geo: GeoDraft,
     pub active_field: Option<DraftField>,
     pub replace_on_type: bool,
     pub invalid_input: bool,
@@ -34,6 +47,10 @@ impl Default for ScheduleDraft {
         Self {
             time_text: DEFAULT_DRAFT_TIME.to_string(),
             brightness_text: DEFAULT_DRAFT_BRIGHTNESS.to_string(),
+            name_text: String::new(),
+            rename_text: String::new(),
+            exe_text: String::new(),
+            geo: GeoDraft::default(),
             active_field: None,
             replace_on_type: false,
             invalid_input: false,
@@ -92,6 +109,8 @@ impl ScheduleDraft {
         match self.active_field {
             Some(DraftField::Time) => self.push_time_char(ch),
             Some(DraftField::Brightness) => self.push_brightness_char(ch),
+            Some(DraftField::Name | DraftField::Rename | DraftField::AppExe) => self.push_name_char(ch),
+            Some(field @ (DraftField::Latitude | DraftField::Longitude | DraftField::Offset)) => self.push_geo_char(field, ch),
             None => false,
         }
     }
@@ -100,11 +119,7 @@ impl ScheduleDraft {
         if self.replace_on_type {
             return self.clear_active_text();
         }
-        let popped = match self.active_field {
-            Some(DraftField::Time) => self.time_text.pop().is_some(),
-            Some(DraftField::Brightness) => self.brightness_text.pop().is_some(),
-            None => false,
-        };
+        let popped = self.active_text_mut().is_some_and(|text| text.pop().is_some());
         if popped {
             self.invalid_input = false;
         }
@@ -116,68 +131,11 @@ impl ScheduleDraft {
     pub fn clear_active_text(&mut self) -> bool {
         let had_selection = self.replace_on_type;
         self.replace_on_type = false;
-        let target = match self.active_field {
-            Some(DraftField::Time) => &mut self.time_text,
-            Some(DraftField::Brightness) => &mut self.brightness_text,
-            None => return false,
-        };
+        let Some(target) = self.active_text_mut() else { return false };
         if target.is_empty() {
             return had_selection;
         }
         target.clear();
-        self.invalid_input = false;
-        true
-    }
-
-    fn push_time_char(&mut self, ch: char) -> bool {
-        if ch == ':' {
-            if self.replace_on_type
-                || self.time_text.is_empty()
-                || self.time_text.len() > 2
-                || self.time_text.contains(':')
-            {
-                return false;
-            }
-            self.time_text.push(':');
-            self.invalid_input = false;
-            return true;
-        }
-        if !ch.is_ascii_digit() {
-            return false;
-        }
-        if self.replace_on_type {
-            self.time_text.clear();
-            self.replace_on_type = false;
-        }
-        // İki rakam sonrası 3. rakam yazılırsa ':' otomatik eklenir / Auto-inserts ':' after 2 digits
-        if self.time_text.len() == 2 && !self.time_text.contains(':') {
-            self.time_text.push(':');
-        }
-        if let Some((_, mins)) = self.time_text.split_once(':') {
-            if mins.len() >= 2 {
-                return false;
-            }
-        }
-        if self.time_text.len() >= MAX_TIME_LEN {
-            return false;
-        }
-        self.time_text.push(ch);
-        self.invalid_input = false;
-        true
-    }
-
-    fn push_brightness_char(&mut self, ch: char) -> bool {
-        if !ch.is_ascii_digit() {
-            return false;
-        }
-        if self.replace_on_type {
-            self.brightness_text.clear();
-            self.replace_on_type = false;
-        }
-        if self.brightness_text.len() >= MAX_BRIGHTNESS_LEN {
-            return false;
-        }
-        self.brightness_text.push(ch);
         self.invalid_input = false;
         true
     }

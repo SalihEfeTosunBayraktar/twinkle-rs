@@ -52,16 +52,9 @@ fn resolve_tooltip<'a>(ctx: &'a RenderCtx<'_>) -> Option<(RectF, &'a str)> {
         HitTarget::SettingsButton => {
             Some((ctx.layout.header.settings_btn?, ctx.locale.flyout.settings_tooltip.as_str()))
         }
-        HitTarget::BackButton => {
-            Some((ctx.layout.header.back_btn?, ctx.locale.flyout.back_tooltip.as_str()))
-        }
         HitTarget::MonitorExpand(idx) => {
             let rect = ctx.layout.monitor_rows.get(idx)?.expand_btn?;
             Some((rect, ctx.locale.flyout.contrast_label.as_str()))
-        }
-        HitTarget::ScheduleDelete(idx) => {
-            let rect = ctx.layout.settings.as_ref()?.schedule_rows.get(idx)?.delete_rect;
-            Some((rect, ctx.locale.settings.schedule_remove.as_str()))
         }
         _ => None,
     }

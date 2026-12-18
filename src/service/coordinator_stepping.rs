@@ -7,6 +7,7 @@ impl BrightnessCoordinator {
     // Tüm aktif monitörleri verilen adım farkı kadar güvenli biçimde kaydırır
     // Steps all non-offline monitors by relative delta while clamping to configured bounds
     pub fn step_all(&mut self, delta: i16) -> Result<(), AppError> {
+        self.begin_manual_change();
         let min = self.config.brightness.min_brightness;
         let max = self.config.brightness.max_brightness;
         self.apply_to_active_monitors(|monitor, _| monitor.brightness.apply_delta(delta, min, max))
@@ -15,6 +16,7 @@ impl BrightnessCoordinator {
     // Bağlı mod açık olsa bile yalnızca hedef monitörün parlaklığını adım kadar değiştirir
     // Steps only the specified monitor by relative delta, intentionally bypassing linked mode
     pub fn step_monitor_individual(&mut self, id: &MonitorId, delta: i16) -> Result<(), AppError> {
+        self.begin_manual_change();
         let idx = self.find_monitor_idx(id)?;
         let min = self.config.brightness.min_brightness;
         let max = self.config.brightness.max_brightness;

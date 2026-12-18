@@ -39,6 +39,13 @@ impl PendingBatch {
             }
             other => {
                 self.flush(out);
+                // Ardışık aynı tür ayar değişikliklerinde yalnız sonuncusu (kaydırıcı sürükleme) kalır
+                // Of consecutive same-kind setting changes (slider drag) only the last one is kept
+                if let UiCommand::Setting(new) = &other {
+                    if matches!(out.last(), Some(UiCommand::Setting(prev)) if prev.replaced_by(new)) {
+                        out.pop();
+                    }
+                }
                 out.push(other);
             }
         }

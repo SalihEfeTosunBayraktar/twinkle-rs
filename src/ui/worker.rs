@@ -47,10 +47,30 @@ impl UiNotifier for HwndNotifier {
     }
 }
 
-// Arka plan donanım işçisinin yaşam döngüsü tutamacı / Lifecycle handle for background worker
-pub struct WorkerHandle {
+// İşçiye komut gönderen ve anlık görüntü okuyan kopyalanabilir istemci (ayarlar penceresi için)
+// Cloneable client that sends commands and reads snapshots (used by the settings window)
+#[derive(Clone)]
+pub struct WorkerClient {
     tx: Sender<UiCommand>,
     snapshot: Arc<Mutex<UiSnapshot>>,
+}
+
+impl WorkerClient {
+    pub fn send(&self, cmd: UiCommand) {
+        let _ = self.tx.send(cmd);
+    }
+
+    pub fn snapshot(&self) -> UiSnapshot {
+        self.snapshot
+            .lock()
+            .map(|guard| guard.clone())
+            .unwrap_or_else(|poisoned| poisoned.into_inner().clone())
+    }
+}
+
+// Arka plan donanım işçisinin yaşam döngüsü tutamacı / Lifecycle handle for background worker
+pub struct WorkerHandle {
+    client: WorkerClient,
     thread: Option<JoinHandle<()>>,
     // İşçi bitince kapanan kanal; zaman aşımlı birleştirme için / Closes when the worker ends, for the timed join
     done: Receiver<()>,
@@ -78,22 +98,24 @@ impl WorkerHandle {
             })
             .map_err(|err| AppError::Ui(format!("failed to spawn worker thread: {err}")))?;
 
-        Ok(Self { tx, snapshot, thread: Some(handle), done: done_rx, join_timeout })
+        let client = WorkerClient { tx, snapshot };
+        Ok(Self { client, thread: Some(handle), done: done_rx, join_timeout })
     }
 
     pub fn send(&self, cmd: UiCommand) {
-        let _ = self.tx.send(cmd);
+        self.client.send(cmd);
     }
 
     pub fn snapshot(&self) -> UiSnapshot {
-        self.snapshot
-            .lock()
-            .map(|guard| guard.clone())
-            .unwrap_or_else(|poisoned| poisoned.into_inner().clone())
+        self.client.snapshot()
+    }
+
+    pub fn client(&self) -> WorkerClient {
+        self.client.clone()
     }
 
     pub fn shutdown(&mut self) {
-        let _ = self.tx.send(UiCommand::Shutdown);
+        self.client.send(UiCommand::Shutdown);
         if let Some(handle) = self.thread.take() {
             if !join_with_timeout(handle, &self.done, self.join_timeout) {
                 warn!("hardware worker did not stop in time; exiting without joining it");

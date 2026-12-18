@@ -45,6 +45,7 @@ fn entry(id: &str, hour: u8, minute: u8, level: u8, enabled: bool) -> ScheduleEn
         minute,
         brightness: BrightnessLevel::clamped(level, 0, 100),
         enabled,
+        trigger: Default::default(),
     }
 }
 
@@ -130,6 +131,7 @@ fn failed_apply_retries_on_next_poll() {
     let cfg = test_config();
     let mut initial = UserSettings::with_defaults(cfg.app.default_theme, cfg.app.default_language);
     initial.schedules.push(entry("morning", 8, 0, 40, true));
+    initial.ramp_minutes = Some(0);
     let backend = MockBackend::new(vec![monitor("M1", 80, MonitorStatus::Online)]);
     let repo = MockSettingsRepo::new(initial);
     let mut coord =

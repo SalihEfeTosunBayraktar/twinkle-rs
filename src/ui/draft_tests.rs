@@ -1,6 +1,6 @@
 use crate::ui::draft::{parse_brightness, parse_time, DraftField, ScheduleDraft};
-use crate::ui::input::handle_char_input;
-use crate::ui::state::{UiInteraction, UiView};
+use crate::ui::settings_window::input_keyboard::char_input as handle_char_input;
+use crate::ui::settings_window::state::SwState;
 
 #[test]
 fn parse_time_accepts_standard_and_compact_formats() {
@@ -96,19 +96,15 @@ fn brightness_typing_filters_digits_and_clears_invalid_flag() {
 }
 
 #[test]
-fn handle_char_input_only_edits_active_field_in_settings_view() {
-    let mut interaction = UiInteraction {
-        view: UiView::Main,
-        draft: ScheduleDraft { active_field: Some(DraftField::Brightness), ..Default::default() },
-        ..Default::default()
-    };
-    assert!(!handle_char_input('9', &mut interaction).needs_repaint);
+fn handle_char_input_only_edits_an_active_field() {
+    let mut interaction = SwState::default();
+    assert!(!handle_char_input(&mut interaction, '9').repaint);
 
-    interaction.view = UiView::Settings;
-    assert!(!handle_char_input('\r', &mut interaction).needs_repaint);
-    assert!(handle_char_input('\u{8}', &mut interaction).needs_repaint);
+    interaction.draft = ScheduleDraft { active_field: Some(DraftField::Brightness), ..Default::default() };
+    assert!(!handle_char_input(&mut interaction, '\r').repaint);
+    assert!(handle_char_input(&mut interaction, '\u{8}').repaint);
     assert_eq!(interaction.draft.brightness_text, "5");
-    assert!(handle_char_input('5', &mut interaction).needs_repaint);
+    assert!(handle_char_input(&mut interaction, '5').repaint);
     assert_eq!(interaction.draft.brightness_text, "55");
 }
 
@@ -146,25 +142,25 @@ fn select_all_replace_on_type_overwrites_time_and_brightness_on_first_digit() {
 
 #[test]
 fn ctrl_a_rearms_replace_on_type_and_backspace_clears_selection() {
-    let mut interaction = UiInteraction { view: UiView::Settings, ..Default::default() };
+    let mut interaction = SwState::default();
     interaction.draft.focus_field(DraftField::Brightness);
-    assert!(handle_char_input('7', &mut interaction).needs_repaint);
-    assert!(handle_char_input('5', &mut interaction).needs_repaint);
+    assert!(handle_char_input(&mut interaction, '7').repaint);
+    assert!(handle_char_input(&mut interaction, '5').repaint);
     assert_eq!(interaction.draft.brightness_text, "75");
     assert!(!interaction.draft.replace_on_type);
 
     // Ctrl+A ('\u{1}') seçimi yeniden etkinleştirir / Ctrl+A re-arms replace_on_type
-    assert!(handle_char_input('\u{1}', &mut interaction).needs_repaint);
+    assert!(handle_char_input(&mut interaction, '\u{1}').repaint);
     assert!(interaction.draft.replace_on_type);
-    assert!(handle_char_input('1', &mut interaction).needs_repaint);
-    assert!(handle_char_input('0', &mut interaction).needs_repaint);
-    assert!(handle_char_input('0', &mut interaction).needs_repaint);
+    assert!(handle_char_input(&mut interaction, '1').repaint);
+    assert!(handle_char_input(&mut interaction, '0').repaint);
+    assert!(handle_char_input(&mut interaction, '0').repaint);
     assert_eq!(interaction.draft.brightness_text, "100");
 
     // Ctrl+A ardından Backspace tüm metni tek seferde temizler
     // Ctrl+A followed by Backspace clears the entire field in one keystroke
-    assert!(handle_char_input('\u{1}', &mut interaction).needs_repaint);
-    assert!(handle_char_input('\u{8}', &mut interaction).needs_repaint);
+    assert!(handle_char_input(&mut interaction, '\u{1}').repaint);
+    assert!(handle_char_input(&mut interaction, '\u{8}').repaint);
     assert_eq!(interaction.draft.brightness_text, "");
     assert!(!interaction.draft.replace_on_type);
 }

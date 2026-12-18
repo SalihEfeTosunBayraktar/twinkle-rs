@@ -12,6 +12,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 use crate::config::{LocaleBundle, RgbaColor, ThemeConfig};
 use crate::model::AppError;
+use crate::ui::tray_presets::{append_presets_submenu, MenuPreset};
 use crate::ui::tray_icon_art::{create_sun_icon, tray_icon_size_px};
 use crate::ui::tray_wheel::{clamp_utf16, TRAY_TIP_MAX_UTF16};
 
@@ -146,7 +147,7 @@ impl Drop for TrayIcon {
 
 // Sağ tıklamada yerelleştirilmiş yerel Win32 bağlam menüsünü açar
 // Displays localized native Win32 context menu at the current cursor position
-pub fn show_context_menu(hwnd: HWND, locale: &LocaleBundle, linked: bool) {
+pub fn show_context_menu(hwnd: HWND, locale: &LocaleBundle, linked: bool, presets: &[MenuPreset]) {
     let Ok(menu) = (unsafe { CreatePopupMenu() }) else {
         return;
     };
@@ -158,6 +159,7 @@ pub fn show_context_menu(hwnd: HWND, locale: &LocaleBundle, linked: bool) {
     append_item(menu, CMD_OPEN_PANEL, &locale.tray.open_panel);
     append_item(menu, CMD_REFRESH, &locale.tray.refresh_monitors);
     append_item(menu, CMD_TOGGLE_LINK, link_text);
+    append_presets_submenu(menu, &locale.presets.tray_submenu, presets);
     append_item(menu, CMD_SETTINGS, &locale.tray.settings);
     unsafe {
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());

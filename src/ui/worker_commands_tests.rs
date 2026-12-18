@@ -1,8 +1,9 @@
 use std::sync::mpsc;
 
-use crate::model::{BrightnessLevel, MonitorId};
+use crate::model::{BrightnessLevel, MonitorId, WindowBounds};
 use crate::ui::state::UiCommand;
 use crate::ui::worker_commands::drain_and_coalesce;
+use crate::ui::worker_tests::{spawn_test_worker, wait_until};
 
 fn drain(cmds: Vec<UiCommand>) -> Vec<UiCommand> {
     let mut iter = cmds.into_iter();
@@ -85,4 +86,14 @@ fn drain_and_coalesce_sums_step_brightness_and_preserves_slider_order() {
     assert_eq!(ordered.len(), 2);
     assert!(matches!(ordered[0], UiCommand::SetBrightness { .. }));
     assert!(matches!(ordered[1], UiCommand::StepBrightness { delta: 5, .. }));
+}
+
+#[test]
+fn settings_window_bounds_are_persisted_through_the_worker_client() {
+    let mut worker = spawn_test_worker("BOE0B9E", 60);
+    let client = worker.client();
+    let bounds = WindowBounds { x: 120, y: 80, width: 1000, height: 720, maximized: true };
+    client.send(UiCommand::SaveSettingsWindowBounds(bounds));
+    wait_until(|| client.snapshot().settings.settings_window == Some(bounds));
+    worker.shutdown();
 }

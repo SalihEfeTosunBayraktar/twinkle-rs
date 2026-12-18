@@ -1,5 +1,7 @@
 use serde::Deserialize;
 
+use crate::config::i18n_behavior::{IdlePageStrings, SchedulePageStrings};
+
 use crate::model::{AppError, Language};
 
 // Uygulama başlığı metinleri / Application header strings
@@ -31,7 +33,6 @@ pub struct FlyoutStrings {
     pub all_displays: String,
     pub refresh_tooltip: String,
     pub settings_tooltip: String,
-    pub back_tooltip: String,
     pub percent_suffix: String,
     pub contrast_label: String,
 }
@@ -55,6 +56,75 @@ pub struct SettingsStrings {
     pub schedule_time: String,
     pub schedule_brightness: String,
     pub schedule_empty: String,
+}
+
+// Ayarlar penceresi metinleri / Settings window strings (navigation, cards, empty states)
+#[derive(Debug, Clone, Deserialize)]
+pub struct SettingsWindowStrings {
+    pub window_title: String,
+    pub nav_general: String,
+    pub nav_schedule: String,
+    pub nav_presets: String,
+    pub nav_app_profiles: String,
+    pub nav_idle_dimming: String,
+    pub toggle_on: String,
+    pub toggle_off: String,
+    pub theme_description: String,
+    pub language_description: String,
+    pub schedule_add_title: String,
+    pub schedule_add_description: String,
+    pub schedule_entry_description: String,
+    pub schedule_empty_hint: String,
+    pub schedule_full: String,
+    pub presets_empty_title: String,
+    pub presets_empty_description: String,
+    pub app_profiles_empty_title: String,
+    pub app_profiles_empty_description: String,
+    pub idle_dimming_empty_title: String,
+    pub idle_dimming_empty_description: String,
+}
+
+// Ön ayar metinleri: ayarlar sayfası, tepsi alt menüsü, film şeridi / Preset strings: settings page, tray submenu, filmstrip
+#[derive(Debug, Clone, Deserialize)]
+pub struct PresetsStrings {
+    pub default_name: String,
+    pub tray_submenu: String,
+    pub section_new: String,
+    pub add_title: String,
+    pub add_description: String,
+    pub add_button: String,
+    pub section_list: String,
+    pub full: String,
+    pub apply_button: String,
+    pub edit_tooltip: String,
+    pub delete_tooltip: String,
+    pub overwrite_tooltip: String,
+    pub rename_title: String,
+    pub rename_description: String,
+    pub icon_title: String,
+    pub color_title: String,
+    pub summary_none: String,
+}
+
+// Uygulama profili sayfası metinleri / App profiles page strings
+#[derive(Debug, Clone, Deserialize)]
+pub struct AppProfilesStrings {
+    pub section_new: String,
+    pub add_title: String,
+    pub add_description: String,
+    pub add_button: String,
+    pub input_hint: String,
+    pub section_list: String,
+    pub full: String,
+    pub scope_always: String,
+    pub scope_fullscreen: String,
+    pub enabled_label: String,
+    pub delete_tooltip: String,
+    pub target_tooltip: String,
+    pub summary_preset: String,
+    pub summary_brightness: String,
+    pub preset_missing: String,
+    pub level_title: String,
 }
 
 // Yükleme, boş, hata ve arka uç durum metinleri / Loading, empty, error, and backend status strings
@@ -87,7 +157,12 @@ pub struct LocaleBundle {
     pub tray: TrayStrings,
     pub flyout: FlyoutStrings,
     pub settings: SettingsStrings,
+    pub settings_window: SettingsWindowStrings,
+    pub presets: PresetsStrings,
+    pub app_profiles: AppProfilesStrings,
     pub status: StatusStrings,
+    pub schedule_page: SchedulePageStrings,
+    pub idle_page: IdlePageStrings,
 }
 
 impl LocaleBundle {

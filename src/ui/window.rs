@@ -1,20 +1,24 @@
 use std::time::{Duration, Instant};
 
 use tracing::warn;
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 
 use crate::backend::fallback_names::set_fallback_names;
 use crate::backend::DisplayWatcher;
 use crate::config::{ConfigBundle, LocaleBundle};
 use crate::model::Language;
-use crate::ui::input::{handle_char_input, InputOutcome};
+use crate::ui::input::InputOutcome;
 use crate::ui::layout::{compute_layout, FlyoutLayout};
+use crate::ui::layout_strip_attach::attach_strip;
 use crate::ui::osd::Osd;
 use crate::ui::flyout_guard::within_toggle_guard;
 use crate::ui::renderer::{FlyoutRenderer, RenderOutcome};
-use crate::ui::state::{UiCommand, UiInteraction, UiSnapshot, UiView};
+use crate::ui::settings_window::window::WM_APP_SETTINGS_REFRESH;
+use crate::ui::state::{UiCommand, UiInteraction, UiSnapshot};
 use crate::ui::theme_resolver::{resolve_theme, select_palette};
 use crate::ui::tray::TrayIcon;
+use crate::ui::tray_presets::MenuPreset;
 use crate::ui::tray_wheel::TrayWheelHook;
 use crate::ui::window_tray::sync_tray_tooltip;
 use crate::ui::window_win32::{apply_dwm_dark_mode, window_dpi};
@@ -30,8 +34,12 @@ pub(crate) enum DeferredWinAction {
     Resize { width: f32, height: f32, show: bool, invalidate: bool },
     ShowFlyout { width: f32, height: f32 },
     HideFlyout,
-    ShowContextMenu { locale: Box<LocaleBundle>, linked: bool },
+    ShowContextMenu { locale: Box<LocaleBundle>, linked: bool, presets: Vec<MenuPreset> },
+    // Paneli gizler ve ayarlar penceresini açar/öne getirir / Hides the flyout and opens or re-activates settings
+    OpenSettings,
     DestroyWindow,
+    // Önce ayarlar penceresi (konumunu kaydeder), sonra ana pencere / Settings first (saves its bounds), then the main window
+    DestroyWithSettings(HWND),
 }
 
 pub struct FlyoutApp {
@@ -42,6 +50,8 @@ pub struct FlyoutApp {
     // Kanca tepsi simgesinden önce düşürülmeli; alan sırası bırakma sırasını belirler
     // Hook must drop before TrayIcon so no callback queries a removed tray icon on teardown
     pub tray_wheel: Option<TrayWheelHook>,
+    // Ön plan izleyici (uygulama profilleri) / Foreground watcher (app profiles)
+    pub foreground_hook: Option<crate::ui::foreground::ForegroundHook>,
     pub tray: Option<TrayIcon>,
     pub(crate) _watcher: Option<DisplayWatcher>,
     pub interaction: UiInteraction,
@@ -64,17 +74,19 @@ pub struct FlyoutApp {
     pub last_wheel_step: Option<Instant>,
     // Yedek monitör adlarının eşitlendiği dil / Language the fallback monitor names were last synced to
     pub language: Language,
+    // Açık ayarlar penceresi (tek örnek) / The open settings window, if any (single instance)
+    pub settings_window: Option<HWND>,
 }
 
 impl FlyoutApp {
     pub fn current_layout(&self) -> (FlyoutLayout, UiSnapshot) {
         let snap = self.worker.snapshot();
-        let layout = compute_layout(
+        let mut layout = compute_layout(
             &self.config.app.ui,
-            self.interaction.view,
             &snap,
             &self.interaction.expanded_monitors,
         );
+        attach_strip(&mut layout, &self.config.app.ui, &self.config.app.presets, snap.settings.presets.len(), self.interaction.strip_scroll);
         (layout, snap)
     }
 
@@ -83,12 +95,10 @@ impl FlyoutApp {
         self.renderer.resize(w, h, dpi);
     }
 
-    pub(crate) fn show_flyout(&mut self, view: UiView) -> DeferredWinAction {
+    pub(crate) fn show_flyout(&mut self) -> DeferredWinAction {
         if let Some(osd) = &mut self.osd { osd.hide(); }
-        self.interaction.view = view;
         self.interaction.visible = true;
         self.interaction.focused_target = None;
-        self.interaction.draft.blur();
         let stale_secs = self.config.app.timing.stale_refresh_secs;
         if self.interaction.last_refresh.elapsed() >= Duration::from_secs(stale_secs) {
             self.interaction.last_refresh = Instant::now();
@@ -105,7 +115,6 @@ impl FlyoutApp {
         self.interaction.hovered = None;
         self.interaction.tracking_mouse_leave = false;
         self.interaction.focused_target = None;
-        self.interaction.draft.blur();
         DeferredWinAction::HideFlyout
     }
 
@@ -117,7 +126,7 @@ impl FlyoutApp {
         if within_toggle_guard(self.last_deactivate_hide, Instant::now(), guard_ms) {
             return DeferredWinAction::None;
         }
-        self.show_flyout(UiView::Main)
+        self.show_flyout()
     }
 
     // Etkinlik kaybında paneli gizler ve zamanı kaydeder / Hides on deactivate and records the time
@@ -171,12 +180,11 @@ impl FlyoutApp {
         }
     }
 
-    pub(crate) fn handle_char(&mut self, ch: char) -> DeferredWinAction {
-        let out = handle_char_input(ch, &mut self.interaction);
-        self.outcome_to_action(out)
-    }
-
     pub(crate) fn outcome_to_action(&mut self, outcome: InputOutcome) -> DeferredWinAction {
+        if outcome.open_settings {
+            self.hide_flyout();
+            return DeferredWinAction::OpenSettings;
+        }
         if outcome.hide_flyout { return self.hide_flyout(); }
         if outcome.needs_resize {
             let (layout, _) = self.current_layout();
@@ -199,6 +207,10 @@ impl FlyoutApp {
         self.sync_fallback_language(snap.settings.language);
         sync_tray_tooltip(self, &snap);
         self.sync_dwm_dark(resolve_theme(snap.settings.theme, self.apps_light).is_dark());
+        if let Some(settings) = self.settings_window {
+            // SAFETY: Posts to our own settings window; a closed one just drops the message.
+            let _ = unsafe { PostMessageW(settings, WM_APP_SETTINGS_REFRESH, WPARAM(0), LPARAM(0)) };
+        }
         DeferredWinAction::Resize {
             width: layout.width, height: layout.height,
             show: self.interaction.visible, invalidate: true,

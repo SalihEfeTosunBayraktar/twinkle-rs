@@ -1,5 +1,7 @@
 pub mod d2d_helpers;
 pub mod draft;
+mod draft_geo;
+mod draft_input;
 pub mod dwrite_helpers;
 pub mod flyout_guard;
 pub mod geometry;
@@ -10,26 +12,33 @@ mod input_sliders;
 pub mod input_keyboard;
 pub mod layout;
 pub mod layout_main;
-pub mod layout_settings;
+pub mod layout_strip;
+pub mod layout_strip_attach;
+pub mod input_strip;
+pub mod renderer_strip;
 pub mod osd;
 pub mod osd_logic;
 pub mod osd_render;
+pub mod path_geometry;
+pub mod preset_icons;
 pub mod renderer;
 pub mod renderer_brushes;
 pub mod renderer_main;
-pub mod renderer_schedules;
-pub mod renderer_settings;
 pub mod renderer_tooltip;
+pub mod settings_window;
 pub mod state;
+pub mod svg_path;
 pub mod theme_resolver;
 pub mod tray;
 pub mod tray_icon_art;
+pub mod tray_presets;
 pub mod tray_wheel;
 pub mod tray_wheel_logic;
 pub mod tray_recovery;
 pub mod tray_rect;
 pub mod tray_window_class;
 pub mod window;
+pub mod window_actions;
 pub mod window_run;
 pub mod window_events;
 pub mod window_position;
@@ -39,8 +48,14 @@ pub mod window_win32;
 pub mod worker;
 pub mod worker_coalesce;
 pub mod worker_commands;
+pub mod foreground;
+pub mod window_foreground;
+pub mod worker_presets;
+pub mod worker_profiles;
 pub mod worker_join;
 pub mod worker_loop;
+pub mod worker_settings;
+pub mod worker_transitions;
 
 #[cfg(test)]
 mod draft_tests;
@@ -152,3 +167,12 @@ pub fn run_probe(bundle: &ConfigBundle) -> Result<(), AppError> {
     println!("{json}");
     Ok(())
 }
+
+#[cfg(test)]
+mod icon_sheet_tests;
+#[cfg(test)]
+pub(crate) mod test_render;
+#[cfg(test)]
+mod layout_strip_tests;
+#[cfg(test)]
+mod renderer_strip_tests;

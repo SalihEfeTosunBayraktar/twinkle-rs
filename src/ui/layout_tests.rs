@@ -3,14 +3,14 @@ use std::collections::HashSet;
 use crate::config::UiConfig;
 use crate::model::{
     BrightnessLevel, Language, MonitorBackend, MonitorId, MonitorInfo, MonitorStatus,
-    ScheduleEntry, ThemeMode, UserSettings,
+    ThemeMode, UserSettings,
 };
 use crate::ui::layout::{
     brightness_to_x, compute_flyout_origin, compute_layout, hit_test, x_to_brightness, RectF,
 };
-use crate::ui::state::{HitTarget, UiSnapshot, UiView};
+use crate::ui::state::{HitTarget, UiSnapshot};
 
-fn sample_ui_config() -> UiConfig {
+pub(super) fn sample_ui_config() -> UiConfig {
     UiConfig {
         flyout_width: 360,
         flyout_padding: 16,
@@ -32,7 +32,7 @@ fn sample_monitor(id: &str, brightness: u8) -> MonitorInfo {
     }
 }
 
-fn sample_snapshot(monitor_count: usize) -> UiSnapshot {
+pub(super) fn sample_snapshot(monitor_count: usize) -> UiSnapshot {
     let monitors = (0..monitor_count)
         .map(|i| sample_monitor(&format!("MON{i}"), 50))
         .collect();
@@ -58,7 +58,7 @@ fn slider_value_and_x_roundtrip_across_full_range() {
 #[test]
 fn main_view_hit_tests_header_and_monitor_sliders() {
     let empty_exp = HashSet::new();
-    let layout = compute_layout(&sample_ui_config(), UiView::Main, &sample_snapshot(2), &empty_exp);
+    let layout = compute_layout(&sample_ui_config(), &sample_snapshot(2), &empty_exp);
     assert_eq!(layout.monitor_rows.len(), 2);
 
     let link = layout.header.link_btn.unwrap();
@@ -88,13 +88,13 @@ fn main_view_hit_tests_header_and_monitor_sliders() {
 fn flyout_height_grows_with_monitor_count_and_error_banner() {
     let ui = sample_ui_config();
     let empty_exp = HashSet::new();
-    let one = compute_layout(&ui, UiView::Main, &sample_snapshot(1), &empty_exp);
-    let three = compute_layout(&ui, UiView::Main, &sample_snapshot(3), &empty_exp);
+    let one = compute_layout(&ui, &sample_snapshot(1), &empty_exp);
+    let three = compute_layout(&ui, &sample_snapshot(3), &empty_exp);
     assert!(three.height > one.height);
 
     let mut with_error = sample_snapshot(1);
     with_error.error = Some(std::sync::Arc::new(crate::model::AppError::Ui("DDC timeout".into())));
-    let err_layout = compute_layout(&ui, UiView::Main, &with_error, &empty_exp);
+    let err_layout = compute_layout(&ui, &with_error, &empty_exp);
     assert!(err_layout.height > one.height);
     assert!(err_layout.error_banner.is_some());
 }
@@ -104,7 +104,7 @@ fn empty_state_exposes_refresh_button_when_not_loading() {
     let ui = sample_ui_config();
     let empty_exp = HashSet::new();
     let empty = sample_snapshot(0);
-    let layout = compute_layout(&ui, UiView::Main, &empty, &empty_exp);
+    let layout = compute_layout(&ui, &empty, &empty_exp);
     let btn = layout.empty_refresh_btn.unwrap();
     assert_eq!(
         hit_test(&layout, btn.center_x(), btn.center_y()),
@@ -113,69 +113,8 @@ fn empty_state_exposes_refresh_button_when_not_loading() {
 
     let mut loading = sample_snapshot(0);
     loading.loading = true;
-    let loading_layout = compute_layout(&ui, UiView::Main, &loading, &empty_exp);
+    let loading_layout = compute_layout(&ui, &loading, &empty_exp);
     assert!(loading_layout.empty_refresh_btn.is_none());
-}
-
-#[test]
-fn settings_view_hit_tests_toggles_and_segments() {
-    let empty_exp = HashSet::new();
-    let layout = compute_layout(&sample_ui_config(), UiView::Settings, &sample_snapshot(1), &empty_exp);
-    let back = layout.header.back_btn.unwrap();
-    assert_eq!(hit_test(&layout, back.center_x(), back.center_y()), Some(HitTarget::BackButton));
-
-    let s = layout.settings.as_ref().unwrap();
-    assert_eq!(
-        hit_test(&layout, s.autostart_toggle.center_x(), s.autostart_toggle.center_y()),
-        Some(HitTarget::AutostartToggle)
-    );
-    let (dark_mode, dark_rect) = s.theme_options[2];
-    assert_eq!(dark_mode, ThemeMode::Dark);
-    assert_eq!(
-        hit_test(&layout, dark_rect.center_x(), dark_rect.center_y()),
-        Some(HitTarget::ThemeOption(ThemeMode::Dark))
-    );
-    let (en_lang, en_rect) = s.language_options[1];
-    assert_eq!(en_lang, Language::En);
-    assert_eq!(
-        hit_test(&layout, en_rect.center_x(), en_rect.center_y()),
-        Some(HitTarget::LanguageOption(Language::En))
-    );
-}
-
-#[test]
-fn settings_view_hit_tests_schedules_draft_and_focus_order() {
-    let mut snap = sample_snapshot(1);
-    snap.settings.schedules.push(ScheduleEntry {
-        id: "night".into(),
-        hour: 22,
-        minute: 0,
-        brightness: BrightnessLevel::clamped(30, 0, 100),
-        enabled: true,
-    });
-    let empty_exp = HashSet::new();
-    let layout = compute_layout(&sample_ui_config(), UiView::Settings, &snap, &empty_exp);
-    let s = layout.settings.as_ref().unwrap();
-    let sched = &s.schedule_rows[0];
-    assert_eq!(
-        hit_test(&layout, sched.toggle_rect.center_x(), sched.toggle_rect.center_y()),
-        Some(HitTarget::ScheduleToggle(0))
-    );
-    assert_eq!(
-        hit_test(&layout, sched.delete_rect.center_x(), sched.delete_rect.center_y()),
-        Some(HitTarget::ScheduleDelete(0))
-    );
-    assert_eq!(hit_test(&layout, s.draft_row.time_input.center_x(), s.draft_row.time_input.center_y()), Some(HitTarget::DraftTimeInput));
-    assert_eq!(hit_test(&layout, s.draft_row.brightness_input.center_x(), s.draft_row.brightness_input.center_y()), Some(HitTarget::DraftBrightnessInput));
-    assert_eq!(hit_test(&layout, s.draft_row.add_btn.center_x(), s.draft_row.add_btn.center_y()), Some(HitTarget::DraftAddButton));
-    assert!(s.draft_row.time_input.right < s.draft_row.brightness_input.left);
-    assert!(s.draft_row.brightness_input.right < s.draft_row.add_btn.left);
-
-    let order = crate::ui::input_actions::settings_focus_order(&snap, 5);
-    assert_eq!(order.first(), Some(&HitTarget::BackButton));
-    assert!(order.contains(&HitTarget::ScheduleToggle(0)));
-    assert_eq!(&order[order.len() - 3..], &[HitTarget::DraftTimeInput, HitTarget::DraftBrightnessInput, HitTarget::DraftAddButton]);
-    assert!(!crate::ui::input_actions::settings_focus_order(&snap, 1).contains(&HitTarget::DraftAddButton));
 }
 
 #[test]
@@ -192,7 +131,7 @@ fn expandable_contrast_row_appears_only_when_supported_and_expanded() {
     let mut snap = sample_snapshot(2);
     snap.monitors[1].contrast = Some(BrightnessLevel::clamped(50, 0, 100));
 
-    let collapsed = compute_layout(&ui, UiView::Main, &snap, &HashSet::new());
+    let collapsed = compute_layout(&ui, &snap, &HashSet::new());
     assert!(collapsed.monitor_rows[0].expand_btn.is_none());
     let exp_btn = collapsed.monitor_rows[1].expand_btn.unwrap();
     assert!(collapsed.monitor_rows[1].contrast.is_none());
@@ -202,7 +141,7 @@ fn expandable_contrast_row_appears_only_when_supported_and_expanded() {
     );
 
     let expanded_set = HashSet::from([snap.monitors[1].id.clone()]);
-    let expanded = compute_layout(&ui, UiView::Main, &snap, &expanded_set);
+    let expanded = compute_layout(&ui, &snap, &expanded_set);
     assert!(expanded.height > collapsed.height);
     let c_row = expanded.monitor_rows[1].contrast.as_ref().unwrap();
     assert_eq!(

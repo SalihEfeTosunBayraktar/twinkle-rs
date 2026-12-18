@@ -109,7 +109,7 @@ impl UiNotifier for CountingNotifier {
     }
 }
 
-fn wait_until<F: Fn() -> bool>(predicate: F) {
+pub(crate) fn wait_until<F: Fn() -> bool>(predicate: F) {
     let deadline = Instant::now() + Duration::from_secs(2);
     while Instant::now() < deadline {
         if predicate() {
@@ -179,7 +179,7 @@ fn worker_coalesces_rapid_brightness_commands_to_latest_value() {
     worker.shutdown();
 }
 
-fn spawn_test_worker(id: &str, level: u8) -> WorkerHandle {
+pub(crate) fn spawn_test_worker(id: &str, level: u8) -> WorkerHandle {
     let cfg = AppConfig::from_toml_str(EMBEDDED_APP_TOML).unwrap();
     let backend = MockBackend::new(vec![monitor(id, level)], Duration::ZERO);
     let repo = Arc::new(MemorySettings(Mutex::new(UserSettings::with_defaults(
@@ -206,7 +206,7 @@ fn worker_persists_settings_and_schedule_mutations() {
         hour: 22,
         minute: 0,
         brightness: BrightnessLevel::clamped(25, 0, 100),
-        enabled: true,
+        enabled: true, trigger: Default::default(),
     }));
     wait_until(|| {
         let s = worker.snapshot().settings;
