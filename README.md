@@ -15,6 +15,7 @@
   <img src="https://img.shields.io/badge/size-~1.6%20MB-2ea043?style=flat-square" alt="Size ~1.6 MB" />
   <img src="https://img.shields.io/badge/built%20with-Rust-dea584?style=flat-square" alt="Built with Rust" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b949e?style=flat-square" alt="MIT License" /></a>
+  <a href="https://rustyard.store/apps/twinkle-rs/"><img src="https://rustyard.store/badge.svg" alt="Listed on Rustyard"></a>
 </p>
 
 <p>
