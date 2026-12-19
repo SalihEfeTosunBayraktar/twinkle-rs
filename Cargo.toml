@@ -1,6 +1,6 @@
 [package]
 name = "twinkle-rs"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 description = "Native Windows brightness controller with resilient WMI and DDC/CI backends"
 
@@ -35,6 +35,7 @@ features = [
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Dxgi_Common",
     "Win32_Graphics_Gdi",
+    "Win32_Graphics_Imaging",
     "Win32_Security",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
@@ -52,6 +53,7 @@ features = [
     "Win32_UI_HiDpi",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
     "Win32_UI_WindowsAndMessaging",
 ]
 
