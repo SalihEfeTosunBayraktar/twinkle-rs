@@ -1,3 +1,4 @@
+pub mod app_picker;
 pub mod d2d_helpers;
 pub mod draft;
 mod draft_geo;

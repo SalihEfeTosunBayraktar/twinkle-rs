@@ -2,6 +2,7 @@ use serde::Deserialize;
 
 use crate::config::behavior_config::{IdleConfig, TransitionConfig};
 use crate::config::osd_config::OsdConfig;
+use crate::config::app_picker_config::AppPickerConfig;
 use crate::config::app_profiles_config::AppProfilesConfig;
 use crate::config::presets_config::PresetsConfig;
 use crate::config::settings_window_config::SettingsWindowConfig;
@@ -82,6 +83,8 @@ pub struct AppConfig {
     #[serde(default)]
     pub app_profiles: AppProfilesConfig,
     #[serde(default)]
+    pub app_picker: AppPickerConfig,
+    #[serde(default)]
     pub transitions: TransitionConfig,
     #[serde(default)]
     pub idle: IdleConfig,
@@ -128,8 +131,8 @@ impl AppConfig {
         if !self.presets.is_valid() {
             return Err(AppError::Config("invalid [presets] limits or geometry in app.toml".to_string()));
         }
-        if !self.app_profiles.is_valid() {
-            return Err(AppError::Config("invalid [app_profiles] values in app.toml".to_string()));
+        if !self.app_profiles.is_valid() || !self.app_picker.is_valid() {
+            return Err(AppError::Config("invalid [app_profiles] or [app_picker] values in app.toml".to_string()));
         }
         if !self.transitions.is_valid() || !self.idle.is_valid() {
             return Err(AppError::Config("invalid [transitions] or [idle] values in app.toml".to_string()));

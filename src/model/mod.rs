@@ -1,6 +1,8 @@
 pub mod error;
 pub mod monitor;
 pub mod app_profile;
+pub mod running_app;
+pub mod app_pick;
 pub mod preset;
 pub mod idle_settings;
 pub mod schedule_trigger;
@@ -12,6 +14,8 @@ pub use monitor::{
     PERCENT_MIN,
 };
 pub use app_profile::{AppProfile, ProfileCommand, ProfileTarget};
+pub use running_app::RunningApp;
+pub use app_pick::{InstalledApp, PickEntry};
 pub use preset::{Preset, PresetCommand, PresetLevel};
 pub use idle_settings::{IdleDimMode, IdleSettings};
 pub use schedule_trigger::{GeoPoint, ScheduleTrigger};

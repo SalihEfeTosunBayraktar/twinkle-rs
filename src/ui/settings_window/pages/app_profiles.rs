@@ -1,22 +1,19 @@
-use std::time::{SystemTime, UNIX_EPOCH};
-
-use crate::config::SettingsWindowStrings;
+use crate::config::{AppConfig, SettingsWindowStrings};
 use crate::model::{AppProfile, ProfileCommand, ProfileTarget};
-use crate::ui::draft::DraftField;
 use crate::ui::settings_window::page::{
     ActionCtx, ControlId, ControlKind, ControlSpec, PageCtx, PageItem, SettingsPage,
 };
 use crate::ui::settings_window::pages::presets::card;
-use crate::ui::state::UiCommand;
+use crate::ui::state::{UiCommand, UiSnapshot};
 
 const GLYPH_APP_PROFILES: &str = "\u{ECAA}";
 const GLYPH_ADD: &str = "\u{E710}";
+const GLYPH_ALL_APPS: &str = "\u{E71D}";
 const GLYPH_DELETE: &str = "\u{E74D}";
 const GLYPH_TARGET: &str = "\u{E8AB}";
 const GLYPH_LEVEL: &str = "\u{E706}";
 
-const ADD_INPUT: ControlId = ControlId(1);
-const ADD_BUTTON: ControlId = ControlId(2);
+const ADD_BUTTON: ControlId = ControlId(1);
 // Kural başına kimlik tabanları (dizin eklenir) / Per-rule id bases (the rule index is added)
 const ENABLE_BASE: u16 = 1000;
 const SCOPE_BASE: u16 = 2000;
@@ -59,8 +56,9 @@ impl SettingsPage for AppProfilesPage {
     }
 
     fn activate(&self, id: ControlId, option: usize, ctx: &mut ActionCtx<'_>) {
-        if matches!(id, ADD_INPUT | ADD_BUTTON) {
-            return add_profile(ctx);
+        if id == ADD_BUTTON {
+            ctx.open_picker = !is_full(ctx.app, ctx.snapshot.settings.app_profiles.len());
+            return;
         }
         let profiles = &ctx.snapshot.settings.app_profiles;
         let at = |base: u16| id.0.checked_sub(base).filter(|i| *i < BASE_SPAN).and_then(|i| profiles.get(usize::from(i)));
@@ -88,15 +86,16 @@ impl SettingsPage for AppProfilesPage {
     }
 }
 
+fn is_full(app: &AppConfig, count: usize) -> bool {
+    count >= app.app_profiles.max_profiles
+}
+
+// Tek "Uygulama ekle" kartı; + seçici penceresini açar / The single "Add app" card; + opens the picker window
 fn add_card(ctx: &PageCtx<'_>) -> PageItem {
-    let (s, draft) = (&ctx.locale.app_profiles, ctx.draft);
-    let full = ctx.snapshot.settings.app_profiles.len() >= ctx.app.app_profiles.max_profiles;
-    let shown = if draft.exe_text.is_empty() && draft.active_field != Some(DraftField::AppExe) { s.input_hint.clone() } else { draft.exe_text.clone() };
-    let controls = vec![
-        ControlSpec { id: ADD_INPUT, kind: ControlKind::TextInput { field: DraftField::AppExe, text: shown, invalid: false } },
-        ControlSpec { id: ADD_BUTTON, kind: ControlKind::Button { label: s.add_button.clone(), enabled: !full } },
-    ];
-    card(GLYPH_ADD, &s.add_title, if full { &s.full } else { &s.add_description }, controls)
+    let s = &ctx.locale.app_profiles;
+    let text = if is_full(ctx.app, ctx.snapshot.settings.app_profiles.len()) { &s.full } else { &s.add_description };
+    let add = ControlKind::IconButton { glyph: GLYPH_ADD, tooltip: s.add_tooltip.clone() };
+    card(GLYPH_ALL_APPS, &s.add_title, text, vec![ControlSpec { id: ADD_BUTTON, kind: add }])
 }
 
 fn rule_card(ctx: &PageCtx<'_>, idx: usize, profile: &AppProfile) -> PageItem {
@@ -143,14 +142,7 @@ fn next_target(ctx: &ActionCtx<'_>, current: &ProfileTarget) -> ProfileTarget {
     presets.get(next).map_or(fixed, |p| ProfileTarget::Preset(p.id.clone()))
 }
 
-fn add_profile(ctx: &mut ActionCtx<'_>) {
-    let exe = ctx.draft.exe_text.trim().to_string();
-    if exe.is_empty() || ctx.snapshot.settings.app_profiles.len() >= ctx.app.app_profiles.max_profiles {
-        return;
-    }
-    let target = ctx.snapshot.settings.presets.first().map_or(ProfileTarget::Brightness(ctx.app.app_profiles.default_brightness), |p| ProfileTarget::Preset(p.id.clone()));
-    let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
-    ctx.commands.push(UiCommand::Profile(ProfileCommand::Add { id: format!("profile_{stamp}"), exe, target }));
-    ctx.draft.exe_text.clear();
-    ctx.draft.blur();
+// Yeni kuralın hedefi: ilk ön ayar, yoksa varsayılan parlaklık / A new rule's target: the first preset, else the default brightness
+pub fn default_target(snapshot: &UiSnapshot, app: &AppConfig) -> ProfileTarget {
+    snapshot.settings.presets.first().map_or(ProfileTarget::Brightness(app.app_profiles.default_brightness), |p| ProfileTarget::Preset(p.id.clone()))
 }

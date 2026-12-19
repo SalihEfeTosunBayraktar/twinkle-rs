@@ -157,10 +157,9 @@ fullscreen_description = "Varsayılan kapalı: tam ekran, video veya sunumda kar
 # Uygulama profilleri sayfası / App profiles page
 [app_profiles]
 section_new = "Yeni kural"
-add_title = "Bir uygulama için kural ekle"
-add_description = "Exe adını yazın, ör. vlc.exe. Parlaklık uygulamayı izler."
-add_button = "Ekle"
-input_hint = "uygulama.exe"
+add_title = "Uygulama ekle"
+add_description = "Açık veya yüklü bir uygulama seçin. Uygulama öndeyken parlaklık onu izler."
+add_tooltip = "Uygulama ekle"
 section_list = "Kurallarınız"
 full = "En fazla kural sayısına ulaşıldı. Yenisi için birini silin."
 scope_always = "Her zaman"
@@ -172,3 +171,18 @@ summary_preset = "Ön ayar: {name}"
 summary_brightness = "Parlaklık: {n}%"
 preset_missing = "Ön ayar silindi"
 level_title = "Parlaklık düzeyi"
+
+# Uygulama seçici penceresi / App picker window
+[app_picker]
+title = "Uygulama ekle"
+subtitle = "Parlaklık kuralı eklenecek uygulamaları işaretleyin. Açık uygulamalar en üstte listelenir."
+search_placeholder = "Ada veya yola göre ara"
+loading = "Uygulamalar aranıyor…"
+no_match = "Aramanızla eşleşen uygulama yok."
+empty = "Uygulama bulunamadı. Bir .exe dosyası seçmek için Gözat'ı kullanın."
+browse = "Gözat..."
+add_selected = "Seçilenleri ekle"
+add_selected_count = "Seçilenleri ekle ({n})"
+cancel = "İptal"
+browse_title = "Bir uygulama seçin"
+browse_filter = "Programlar (*.exe)"

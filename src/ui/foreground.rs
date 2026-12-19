@@ -65,7 +65,13 @@ pub fn describe(hwnd: HWND) -> Option<(String, bool)> {
     Some((exe, is_fullscreen(hwnd)))
 }
 
-fn exe_name(hwnd: HWND) -> Option<String> {
+pub(crate) fn exe_name(hwnd: HWND) -> Option<String> {
+    let path = exe_path(hwnd)?;
+    Some(path.rsplit(['\\', '/']).next().unwrap_or_default().to_lowercase()).filter(|n| !n.is_empty())
+}
+
+// Pencerenin işleminin tam exe yolu / Full exe path of the window's process
+pub(crate) fn exe_path(hwnd: HWND) -> Option<String> {
     let mut pid = 0u32;
     // SAFETY: Plain Win32 queries on a window handle; the process handle is closed below.
     unsafe {
@@ -75,8 +81,7 @@ fn exe_name(hwnd: HWND) -> Option<String> {
         let mut len = buf.len() as u32;
         let ok = QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len).is_ok();
         let _ = CloseHandle(process);
-        let path = String::from_utf16_lossy(&buf[..len as usize]);
-        ok.then(|| path.rsplit(['\\', '/']).next().unwrap_or_default().to_lowercase()).filter(|n| !n.is_empty())
+        ok.then(|| String::from_utf16_lossy(&buf[..len as usize])).filter(|p| !p.is_empty())
     }
 }
 

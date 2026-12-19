@@ -98,6 +98,8 @@ pub struct SettingsWindowFonts {
     pub control_icon_size: f32,
     pub empty_icon_size: f32,
     pub empty_title_size: f32,
+    // Uygulama seçici penceresinin başlığı / Title of the app picker window
+    pub picker_title_size: f32,
 }
 
 impl Default for SettingsWindowFonts {
@@ -105,7 +107,7 @@ impl Default for SettingsWindowFonts {
         Self {
             page_title_size: 28.0, section_size: 14.0, body_size: 14.0, caption_size: 12.0,
             nav_icon_size: 16.0, card_icon_size: 20.0, control_icon_size: 16.0,
-            empty_icon_size: 40.0, empty_title_size: 20.0,
+            empty_icon_size: 40.0, empty_title_size: 20.0, picker_title_size: 20.0,
         }
     }
 }

@@ -157,10 +157,9 @@ fullscreen_description = "Off by default: dimming pauses during fullscreen, vide
 # Uygulama profilleri sayfası / App profiles page
 [app_profiles]
 section_new = "New rule"
-add_title = "Add a rule for an app"
-add_description = "Type the exe name, e.g. vlc.exe. Brightness follows the app."
-add_button = "Add"
-input_hint = "app.exe"
+add_title = "Add app"
+add_description = "Pick an open or installed app. Brightness follows it while it is in front."
+add_tooltip = "Add app"
 section_list = "Your rules"
 full = "The maximum number of rules is reached. Delete one to add another."
 scope_always = "Always"
@@ -172,3 +171,18 @@ summary_preset = "Preset: {name}"
 summary_brightness = "Brightness: {n}%"
 preset_missing = "Preset deleted"
 level_title = "Brightness level"
+
+# Uygulama seçici penceresi / App picker window
+[app_picker]
+title = "Add app"
+subtitle = "Check the apps that should get a brightness rule. Open apps are listed first."
+search_placeholder = "Search by name or path"
+loading = "Looking for apps…"
+no_match = "No apps match your search."
+empty = "No apps found. Use Browse to pick an .exe file."
+browse = "Browse..."
+add_selected = "Add selected"
+add_selected_count = "Add selected ({n})"
+cancel = "Cancel"
+browse_title = "Choose an app"
+browse_filter = "Programs (*.exe)"

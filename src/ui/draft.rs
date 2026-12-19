@@ -23,8 +23,6 @@ pub enum DraftField {
     Name,
     // Seçili ön ayarın yeniden adlandırma kutusu / Rename box of the selected preset
     Rename,
-    // Uygulama profili için exe adı kutusu / Exe name box of the app profile page
-    AppExe,
 }
 
 // Ayarlar görünümündeki yeni zamanlama ekleme satırı metin durumu
@@ -35,7 +33,6 @@ pub struct ScheduleDraft {
     pub brightness_text: String,
     pub name_text: String,
     pub rename_text: String,
-    pub exe_text: String,
     pub geo: GeoDraft,
     pub active_field: Option<DraftField>,
     pub replace_on_type: bool,
@@ -49,7 +46,6 @@ impl Default for ScheduleDraft {
             brightness_text: DEFAULT_DRAFT_BRIGHTNESS.to_string(),
             name_text: String::new(),
             rename_text: String::new(),
-            exe_text: String::new(),
             geo: GeoDraft::default(),
             active_field: None,
             replace_on_type: false,
@@ -109,7 +105,7 @@ impl ScheduleDraft {
         match self.active_field {
             Some(DraftField::Time) => self.push_time_char(ch),
             Some(DraftField::Brightness) => self.push_brightness_char(ch),
-            Some(DraftField::Name | DraftField::Rename | DraftField::AppExe) => self.push_name_char(ch),
+            Some(DraftField::Name | DraftField::Rename) => self.push_name_char(ch),
             Some(field @ (DraftField::Latitude | DraftField::Longitude | DraftField::Offset)) => self.push_geo_char(field, ch),
             None => false,
         }

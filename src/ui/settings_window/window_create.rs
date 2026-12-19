@@ -49,7 +49,7 @@ pub fn create_settings_hwnd(title: &str, bounds: WindowBounds, wnd_proc: WNDPROC
     .map_err(|err| AppError::Ui(format!("CreateWindowExW (settings) failed: {err}")))
 }
 
-fn register_class(hinstance: HMODULE, wnd_proc: WNDPROC, class: &[u16]) {
+pub(crate) fn register_class(hinstance: HMODULE, wnd_proc: WNDPROC, class: &[u16]) {
     // SAFETY: Standard class registration; a repeat registration fails harmlessly with ERROR_CLASS_ALREADY_EXISTS.
     unsafe {
         let wc = WNDCLASSEXW {

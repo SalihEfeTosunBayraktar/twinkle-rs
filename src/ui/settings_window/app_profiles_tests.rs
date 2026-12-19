@@ -7,24 +7,24 @@ use crate::ui::settings_window::evidence_presets_tests::presets_snapshot;
 use crate::ui::settings_window::evidence_tests::{render, write_png, Shot};
 use crate::ui::settings_window::input::{mouse_down, mouse_up};
 use crate::ui::settings_window::layout::{ControlRef, ItemLayout};
-use crate::ui::settings_window::page::{ControlKind, PageItem};
+use crate::ui::settings_window::page::{ControlKind, ControlSpec, PageItem};
 use crate::ui::settings_window::state::{Env, Outcome, SwState};
 use crate::ui::state::{UiCommand, UiSnapshot};
 
-const SIZE: (f32, f32) = (980.0, 720.0);
+pub(super) const SIZE: (f32, f32) = (980.0, 720.0);
 const PAGE: usize = 3;
 
-fn rule(id: &str, exe: &str, target: ProfileTarget, fullscreen_only: bool) -> AppProfile {
+pub(super) fn rule(id: &str, exe: &str, target: ProfileTarget, fullscreen_only: bool) -> AppProfile {
     AppProfile { id: id.into(), exe: exe.into(), target, fullscreen_only, enabled: true }
 }
 
-fn snapshot(rules: Vec<AppProfile>) -> UiSnapshot {
+pub(super) fn snapshot(rules: Vec<AppProfile>) -> UiSnapshot {
     let mut snap = presets_snapshot(3);
     snap.settings.app_profiles = rules;
     snap
 }
 
-fn state() -> SwState {
+pub(super) fn state() -> SwState {
     SwState { page: PAGE, ..Default::default() }
 }
 
@@ -54,27 +54,41 @@ fn ctl(item: usize, control: usize) -> ControlRef {
     ControlRef { item, control }
 }
 
-#[test]
-fn empty_list_shows_only_the_add_card() {
-    let bundle = ConfigBundle::load_embedded().unwrap();
-    let snap = snapshot(vec![]);
-    let frame = state().build_frame(&env(&bundle, &snap));
-    assert_eq!(frame.items.len(), 2);
-    assert!(matches!(frame.items[1], PageItem::Card(_)));
+fn card_text(frame: &crate::ui::settings_window::state::Frame, item: usize) -> (String, String) {
+    let PageItem::Card(c) = &frame.items[item] else { panic!("card expected at {item}") };
+    (c.title.clone(), c.description.clone())
 }
 
 #[test]
-fn typed_exe_is_added_with_the_first_preset_as_target_and_the_box_clears() {
+fn the_page_has_a_single_add_app_card_with_a_plus_button() {
     let bundle = ConfigBundle::load_embedded().unwrap();
-    let snap = snapshot(vec![]);
+    let s = &bundle.locales.for_language(Language::En).app_profiles;
+    let frame = state().build_frame(&env(&bundle, &snapshot(vec![])));
+    assert_eq!(frame.items.len(), 2, "section and the add card, no inline app rows");
+    assert_eq!(card_text(&frame, 1), (s.add_title.clone(), s.add_description.clone()));
+    let PageItem::Card(c) = &frame.items[1] else { panic!() };
+    assert!(matches!(&c.controls[..], [ControlSpec { kind: ControlKind::IconButton { glyph: "\u{E710}", .. }, .. }]));
+}
+
+#[test]
+fn plus_asks_the_window_to_open_the_picker_unless_the_rule_limit_is_reached() {
+    let bundle = ConfigBundle::load_embedded().unwrap();
     let mut s = state();
-    s.draft.exe_text = "VLC".into();
-    let out = click(&bundle, &snap, &mut s, ctl(1, 1), 0);
-    let ProfileCommand::Add { exe, target, .. } = only(&out) else { panic!() };
-    assert_eq!((exe.as_str(), target), ("VLC", &ProfileTarget::Preset("p0".into())));
-    assert!(s.draft.exe_text.is_empty());
-    let none = click(&bundle, &snap, &mut s, ctl(1, 1), 0);
-    assert!(none.commands.is_empty(), "an empty box adds nothing");
+    let out = click(&bundle, &snapshot(vec![]), &mut s, ctl(1, 0), 0);
+    assert!(out.open_picker && out.commands.is_empty());
+    let full: Vec<AppProfile> = (0..bundle.app.app_profiles.max_profiles).map(|i| rule(&format!("r{i}"), &format!("a{i}.exe"), ProfileTarget::Brightness(30), false)).collect();
+    let snap = snapshot(full);
+    assert!(!click(&bundle, &snap, &mut s, ctl(1, 0), 0).open_picker);
+    let frame = state().build_frame(&env(&bundle, &snap));
+    assert_eq!(card_text(&frame, 1).1, bundle.locales.for_language(Language::En).app_profiles.full);
+}
+
+#[test]
+fn rule_cards_follow_the_add_card_unchanged() {
+    let bundle = ConfigBundle::load_embedded().unwrap();
+    let frame = state().build_frame(&env(&bundle, &snapshot(vec![rule("r", "vlc.exe", ProfileTarget::Preset("p1".into()), false)])));
+    assert!(matches!(&frame.items[2], PageItem::Section(_)));
+    assert_eq!(card_text(&frame, 3).0, "vlc.exe");
 }
 
 #[test]

@@ -38,10 +38,10 @@ pub fn run_page_action(
     let page = state.current_page();
     let mut ctx = ActionCtx {
         snapshot: env.snapshot, app: env.app, locale: env.locale, draft: &mut state.draft,
-        selection: &mut state.selection, commands: Vec::new(),
+        selection: &mut state.selection, open_picker: false, commands: Vec::new(),
     };
     f(page, &mut ctx);
-    Outcome { repaint: true, commands: ctx.commands, close: false }
+    Outcome { repaint: true, commands: ctx.commands, close: false, open_picker: ctx.open_picker }
 }
 
 // Kaydırıcı değerini işaretçi X konumundan ayarlar / Sets a slider value from the pointer X position

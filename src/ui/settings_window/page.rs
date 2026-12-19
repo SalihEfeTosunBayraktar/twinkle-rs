@@ -72,6 +72,8 @@ pub struct ActionCtx<'a> {
     pub locale: &'a LocaleBundle,
     pub draft: &'a mut ScheduleDraft,
     pub selection: &'a mut Option<String>,
+    // Sayfa uygulama seçici penceresini açmak ister / The page asks to open the app picker window
+    pub open_picker: bool,
     pub commands: Vec<UiCommand>,
 }
 

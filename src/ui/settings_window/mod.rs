@@ -32,6 +32,8 @@ mod evidence_q26_tests;
 #[cfg(test)]
 mod evidence_q28_tests;
 #[cfg(test)]
+mod evidence_q30_tests;
+#[cfg(test)]
 mod evidence_tests;
 #[cfg(test)]
 mod input_tests;

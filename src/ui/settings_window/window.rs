@@ -34,6 +34,8 @@ pub struct SettingsWindowApp {
     pub state: SwState,
     pub apps_light: bool,
     pub size_px: (u32, u32),
+    // Açık "Uygulama ekle" seçicisi (tek örnek) / The open "Add app" picker (single instance)
+    pub picker: Option<HWND>,
     dark: Option<bool>,
     language: Option<Language>,
 }
@@ -63,7 +65,7 @@ fn create(owner: HWND, config: &ConfigBundle, worker: WorkerClient) -> Result<HW
     let renderer = SwRenderer::new(&config.theme, mica)?;
     let mut app = SettingsWindowApp {
         hwnd, owner, config: config.clone(), worker, renderer, state: SwState::default(),
-        apps_light: read_windows_apps_light_theme(), size_px: (1, 1), dark: None, language: Some(snap.settings.language),
+        apps_light: read_windows_apps_light_theme(), size_px: (1, 1), picker: None, dark: None, language: Some(snap.settings.language),
     };
     app.sync_theme(&snap);
     app.on_resized();

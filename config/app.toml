@@ -159,3 +159,30 @@ dimmed_poll_ms = 250
 max_profiles = 24
 ramp_ms = 400
 default_brightness = 30
+
+# Uygulama seçici penceresi (DIP). scroll_step tekerlek çentiği başına DIP, max_listed listedeki en çok satır,
+# icon_batch arka plandan bir seferde gelen simge sayısı
+# App picker window (DIPs). scroll_step is DIPs per wheel notch, max_listed the most rows in the list,
+# icon_batch how many icons arrive from the background at a time
+[app_picker]
+width = 600
+height = 640
+pad = 24
+title_height = 32
+subtitle_height = 40
+search_height = 32
+search_icon_width = 32
+gap = 12
+row_height = 52
+row_pad_x = 12
+checkbox_size = 20
+icon_size = 32
+footer_height = 80
+button_width = 120
+wide_button_width = 176
+button_height = 32
+button_gap = 8
+scrollbar_width = 3
+scroll_step = 104
+max_listed = 500
+icon_batch = 16

@@ -70,3 +70,15 @@ pub trait ActivityProbe: Send {
     // True during a fullscreen app, presentation mode or a display-required request
     fn display_busy(&self) -> bool;
 }
+
+// Açık uygulamaları listeleyen kaynak (pencereler); sayfa testleri sahte liste kullanır
+// Source of the currently open apps (windows); page tests use a fake list
+pub trait RunningAppsSource: Send + Sync {
+    fn list(&self) -> Vec<crate::model::RunningApp>;
+}
+
+// Başlat menüsü kısayollarından yüklü uygulamalar; seçici testleri sahte liste kullanır
+// Installed apps from Start menu shortcuts; picker tests use a fake list
+pub trait InstalledAppsSource: Send + Sync {
+    fn list(&self) -> Vec<crate::model::InstalledApp>;
+}

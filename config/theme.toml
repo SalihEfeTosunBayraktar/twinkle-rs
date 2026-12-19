@@ -64,6 +64,7 @@ card_icon_size = 20.0
 control_icon_size = 16.0
 empty_icon_size = 40.0
 empty_title_size = 20.0
+picker_title_size = 20.0
 
 [settings_window.light]
 background = "#F3F3F3FF"

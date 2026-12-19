@@ -42,6 +42,8 @@ pub struct Outcome {
     pub repaint: bool,
     pub commands: Vec<UiCommand>,
     pub close: bool,
+    // Uygulama seçici penceresi açılsın / Open the app picker window
+    pub open_picker: bool,
 }
 
 impl Outcome {

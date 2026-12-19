@@ -1,4 +1,4 @@
-mod app_profiles;
+pub mod app_profiles;
 mod general;
 mod idle_dimming;
 #[cfg(test)]

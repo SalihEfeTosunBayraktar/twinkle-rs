@@ -14,7 +14,6 @@ impl ScheduleDraft {
             DraftField::Brightness => Some(&mut self.brightness_text),
             DraftField::Name => Some(&mut self.name_text),
             DraftField::Rename => Some(&mut self.rename_text),
-            DraftField::AppExe => Some(&mut self.exe_text),
         }
     }
 

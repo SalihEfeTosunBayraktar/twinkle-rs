@@ -27,6 +27,10 @@ pub struct SwFormats {
     pub empty_icon: IDWriteTextFormat,
     pub empty_title: IDWriteTextFormat,
     pub empty_desc: IDWriteTextFormat,
+    // Uygulama seçici: iletişim başlığı, sarılan gövde metni ve küçük glif / App picker: dialog title, wrapping body text, small glyph
+    pub dialog_title: IDWriteTextFormat,
+    pub body_wrap: IDWriteTextFormat,
+    pub small_icon: IDWriteTextFormat,
 }
 
 impl SwFormats {
@@ -39,9 +43,12 @@ impl SwFormats {
             Ok::<_, AppError>(f)
         };
         let glyph = |size: f32| create_text_format(dwrite, icon, size, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_CENTER);
-        let empty_desc = create_text_format(dwrite, &theme.font_family, fs.body_size, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_CENTER)?;
-        // SAFETY: Freshly created format owned by this struct.
-        unsafe { let _ = empty_desc.SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP); }
+        let wrapping = |align: DWRITE_TEXT_ALIGNMENT| {
+            let f = create_text_format(dwrite, &theme.font_family, fs.body_size, DWRITE_FONT_WEIGHT_NORMAL, align)?;
+            // SAFETY: Freshly created format owned by this struct.
+            unsafe { let _ = f.SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP); }
+            Ok::<_, AppError>(f)
+        };
         Ok(Self {
             page_title: text(fs.page_title_size, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_LEADING)?,
             section: text(fs.section_size, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_LEADING)?,
@@ -54,7 +61,10 @@ impl SwFormats {
             control_icon: glyph(fs.control_icon_size)?,
             empty_icon: glyph(fs.empty_icon_size)?,
             empty_title: text(fs.empty_title_size, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_CENTER)?,
-            empty_desc,
+            empty_desc: wrapping(DWRITE_TEXT_ALIGNMENT_CENTER)?,
+            dialog_title: text(fs.picker_title_size, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_LEADING)?,
+            body_wrap: wrapping(DWRITE_TEXT_ALIGNMENT_LEADING)?,
+            small_icon: glyph(fs.caption_size)?,
         })
     }
 }

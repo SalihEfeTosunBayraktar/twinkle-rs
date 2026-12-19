@@ -66,20 +66,38 @@ impl SwRenderer {
     }
 
     pub fn render(&mut self, hwnd: HWND, frame: &Frame, state: &SwState, theme: &SwTheme<'_>) -> Result<RenderOutcome, AppError> {
+        let opaque = !self.transparent;
+        self.render_with(hwnd, (theme.palette, theme.surfaces), |rt, dwrite, formats, brushes| {
+            let ctx = SwRenderCtx {
+                rt, dwrite, frame, state, cfg: theme.cfg, locale: theme.locale, formats, brushes, opaque,
+                presets: theme.presets, dark: theme.dark,
+            };
+            draw_settings_frame(&ctx);
+        })
+    }
+
+    // Saydam mı (Mica); çizim arka planı temizlerken kullanır / Whether the target is transparent (Mica)
+    pub fn is_transparent(&self) -> bool {
+        self.transparent
+    }
+
+    // Ortak hedef, biçim ve fırçalarla bir kare çizer (uygulama seçici de kullanır)
+    // Draws one frame with the shared target, formats and brushes (also used by the app picker)
+    pub fn render_with(
+        &mut self,
+        hwnd: HWND,
+        (palette, surfaces): (&ThemePalette, &SettingsPalette),
+        draw: impl FnOnce(&ID2D1RenderTarget, &IDWriteFactory, &SwFormats, &SwBrushes),
+    ) -> Result<RenderOutcome, AppError> {
         let rt = self.ensure_target(hwnd)?.clone();
-        let key = theme.surfaces as *const SettingsPalette as usize;
+        let key = surfaces as *const SettingsPalette as usize;
         let brushes = match self.brushes.take() {
             Some((k, b)) if k == key => b,
-            _ => SwBrushes::new(&rt, theme.palette, theme.surfaces)?,
+            _ => SwBrushes::new(&rt, palette, surfaces)?,
         };
         // SAFETY: BeginDraw/EndDraw bracket all drawing on this target.
         unsafe { rt.BeginDraw() };
-        let ctx = SwRenderCtx {
-            rt: &rt, dwrite: &self.dwrite, frame, state, cfg: theme.cfg, locale: theme.locale,
-            formats: &self.formats, brushes: &brushes, opaque: !self.transparent,
-            presets: theme.presets, dark: theme.dark,
-        };
-        draw_settings_frame(&ctx);
+        draw(&rt, &self.dwrite, &self.formats, &brushes);
         self.brushes = Some((key, brushes));
         if let Err(err) = unsafe { rt.EndDraw(None, None) } {
             (self.target, self.brushes) = (None, None);

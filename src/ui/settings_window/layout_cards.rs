@@ -127,7 +127,7 @@ pub fn control_width(cfg: &SettingsWindowConfig, kind: &ControlKind) -> f32 {
         ControlKind::TextInput { field: DraftField::Brightness, .. } => cfg.brightness_input_width,
         ControlKind::TextInput { field: DraftField::Latitude | DraftField::Longitude, .. } => cfg.coord_input_width,
         ControlKind::TextInput { field: DraftField::Offset, .. } => cfg.time_input_width,
-        ControlKind::TextInput { field: DraftField::Name | DraftField::Rename | DraftField::AppExe, .. } => cfg.name_input_width,
+        ControlKind::TextInput { field: DraftField::Name | DraftField::Rename, .. } => cfg.name_input_width,
         ControlKind::Button { label, .. } => {
             cfg.button_width.max(label.chars().count() as f32 * cfg.button_char_width + cfg.button_pad)
         }

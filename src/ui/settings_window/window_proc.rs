@@ -4,12 +4,13 @@ use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{BeginPaint, EndPaint, InvalidateRect, ScreenToClient, PAINTSTRUCT};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, ReleaseCapture, SetCapture, VK_SHIFT};
 use windows::Win32::UI::WindowsAndMessaging::{
-    DefWindowProcW, DestroyWindow, GetWindowLongPtrW, PostMessageW, SetWindowLongPtrW, SetWindowPos,
+    DefWindowProcW, DestroyWindow, GetWindowLongPtrW, IsWindow, SetForegroundWindow, PostMessageW, SetWindowLongPtrW, SetWindowPos,
     GWLP_USERDATA, HWND_TOP, MINMAXINFO, SWP_NOACTIVATE, SWP_NOZORDER, WHEEL_DELTA, WM_CHAR, WM_DESTROY,
     WM_DPICHANGED, WM_ERASEBKGND, WM_GETMINMAXINFO, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP,
     WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY, WM_PAINT, WM_SETTINGCHANGE, WM_SIZE,
 };
 
+use crate::ui::app_picker::window::PickerArgs;
 use crate::ui::settings_window::input::{mouse_down, mouse_leave, mouse_move, mouse_up, mouse_wheel};
 use crate::ui::settings_window::input_keyboard::{char_input, key_down};
 use crate::ui::settings_window::state::Outcome;
@@ -27,6 +28,7 @@ enum After {
     Capture,
     Release,
     Close,
+    OpenPicker,
 }
 
 pub(crate) unsafe extern "system" fn settings_wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
@@ -63,8 +65,25 @@ pub(crate) unsafe extern "system" fn settings_wnd_proc(hwnd: HWND, msg: u32, wpa
         return DefWindowProcW(hwnd, msg, wparam, lparam);
     };
     drop(app);
-    run_after(hwnd, after);
+    run_after(hwnd, &*ptr, after);
     LRESULT(0)
+}
+
+// Tek seçici: açıksa öne getirilir; oluşturma ödünç bırakılmışken yapılır (sahip devre dışı bırakılırken ileti alır)
+// Single picker: an open one is brought forward; creation runs with no borrow held (the owner gets messages while being disabled)
+fn open_picker(hwnd: HWND, cell: &RefCell<SettingsWindowApp>) {
+    let Ok(app) = cell.try_borrow() else { return };
+    // SAFETY: IsWindow/SetForegroundWindow on a handle we created; a stale one fails IsWindow.
+    if let Some(open) = app.picker.filter(|h| unsafe { IsWindow(*h) }.as_bool()) {
+        unsafe { let _ = SetForegroundWindow(open); }
+        return;
+    }
+    let (config, worker, apps_light) = (app.config.clone(), app.worker.clone(), app.apps_light);
+    drop(app);
+    let picker = crate::ui::app_picker::window::open(PickerArgs { owner: hwnd, config: &config, worker, apps_light });
+    if let Ok(mut app) = cell.try_borrow_mut() {
+        app.picker = picker;
+    }
 }
 
 fn paint(hwnd: HWND, cell: &RefCell<SettingsWindowApp>) {
@@ -146,12 +165,13 @@ fn mouse(app: &mut SettingsWindowApp, hwnd: HWND, msg: u32, wparam: WPARAM, lpar
 fn to_after(out: Outcome, otherwise: After) -> After {
     match (out.close, otherwise) {
         (true, _) => After::Close,
+        (false, _) if out.open_picker => After::OpenPicker,
         (false, After::Nothing) if out.repaint => After::Repaint,
         (false, other) => other,
     }
 }
 
-fn run_after(hwnd: HWND, after: After) {
+fn run_after(hwnd: HWND, cell: &RefCell<SettingsWindowApp>, after: After) {
     // SAFETY: Plain Win32 calls on our own window after the RefCell borrow was released.
     unsafe {
         match after {
@@ -160,6 +180,7 @@ fn run_after(hwnd: HWND, after: After) {
             After::Capture => { SetCapture(hwnd); let _ = InvalidateRect(hwnd, None, false); }
             After::Release => { let _ = ReleaseCapture(); let _ = InvalidateRect(hwnd, None, false); }
             After::Close => { let _ = DestroyWindow(hwnd); }
+            After::OpenPicker => open_picker(hwnd, cell),
         }
     }
 }

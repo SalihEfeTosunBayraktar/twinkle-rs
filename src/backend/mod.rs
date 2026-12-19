@@ -2,6 +2,8 @@
 // Windows display discovery, WMI/LCD, DDC/CI, and hotplug watcher backend
 
 pub mod activity;
+pub mod app_icons;
+pub mod com_apartment;
 pub mod ddc_ci;
 mod ddc_handles;
 pub mod ddc_helpers;
@@ -11,6 +13,8 @@ pub mod fallback_names;
 pub mod geolocation;
 pub mod instance_id;
 pub mod lcd_ioctl;
+pub mod running_apps;
+pub mod start_menu;
 pub mod merge;
 mod merge_offline;
 pub mod watcher;
