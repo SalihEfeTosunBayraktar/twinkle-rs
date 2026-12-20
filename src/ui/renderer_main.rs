@@ -34,7 +34,7 @@ pub fn draw_header(ctx: &RenderCtx<'_>) {
 
 fn draw_header_btn(ctx: &RenderCtx<'_>, rect: RectF, target: HitTarget, active: bool) {
     let hovered = ctx.interaction.hovered == Some(target);
-    let focused = ctx.interaction.focused_target == Some(target);
+    let focused = ctx.interaction.ring_target(target);
     if active {
         fill_rounded_rect(ctx.rt, rect, BUTTON_RADIUS, &ctx.brushes.accent_subtle);
         draw_rounded_rect(ctx.rt, rect, BUTTON_RADIUS, 1.2, &ctx.brushes.accent);
@@ -67,7 +67,7 @@ pub fn draw_empty_or_loading(ctx: &RenderCtx<'_>, rect: RectF) {
 
     if let Some(btn) = ctx.layout.empty_refresh_btn {
         let hovered = ctx.interaction.hovered == Some(HitTarget::EmptyRefreshButton);
-        let focused = ctx.interaction.focused_target == Some(HitTarget::EmptyRefreshButton);
+        let focused = ctx.interaction.ring_target(HitTarget::EmptyRefreshButton);
         fill_rounded_rect(ctx.rt, btn, BUTTON_RADIUS, &ctx.brushes.elevated);
         let stroke = if focused { &ctx.brushes.focus } else { &ctx.brushes.border };
         let width = if focused { 1.6 } else if hovered { 1.4 } else { 1.0 };
@@ -140,7 +140,7 @@ fn draw_contrast_subrow(
     sub: &ContrastRowLayout,
     value: u8,
 ) {
-    let focused = ctx.interaction.focused_target == Some(HitTarget::MonitorContrastSlider(idx));
+    let focused = ctx.interaction.ring_target(HitTarget::MonitorContrastSlider(idx));
     if focused {
         let ring = RectF::from_xywh(sub.bounds.left - 2.0, sub.bounds.top, sub.bounds.width() + 4.0, sub.bounds.height());
         draw_rounded_rect(ctx.rt, ring, BUTTON_RADIUS, 1.4, &ctx.brushes.focus);

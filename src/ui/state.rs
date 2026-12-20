@@ -99,6 +99,8 @@ pub struct UiInteraction {
     pub hovered: Option<HitTarget>,
     pub focused_row: Option<usize>,
     pub focused_target: Option<HitTarget>,
+    // Odak halkası yalnız klavye gezintisinden sonra görünür (focus-visible) / Focus ring shows only after keyboard navigation
+    pub keyboard_nav: bool,
     pub dragging_monitor: Option<MonitorId>,
     pub dragging_contrast: Option<MonitorId>,
     pub expanded_monitors: HashSet<MonitorId>,
@@ -118,6 +120,7 @@ impl Default for UiInteraction {
             hovered: None,
             focused_row: None,
             focused_target: None,
+            keyboard_nav: false,
             dragging_monitor: None,
             dragging_contrast: None,
             expanded_monitors: HashSet::new(),
@@ -133,6 +136,35 @@ impl Default for UiInteraction {
 }
 
 impl UiInteraction {
+    // Fare girdisi odak halkasını gizler; klavye odağı mantıksal olarak korunur
+    // Pointer input hides the focus ring; the logical keyboard focus is kept
+    pub fn note_pointer(&mut self) {
+        self.keyboard_nav = false;
+    }
+
+    // Klavye girdisi odak halkasını görünür kılar / Keyboard input makes the focus ring visible
+    pub fn note_key(&mut self) {
+        self.keyboard_nav = true;
+    }
+
+    // Açılış/kapanışta odağı tamamen sıfırlar / Fully resets focus on flyout open/close
+    pub fn reset_focus(&mut self) {
+        self.keyboard_nav = false;
+        self.focused_row = None;
+        self.focused_target = None;
+    }
+
+    // Halka çizilecek mi: yalnız klavye gezintisinde / Whether a ring should be drawn: only while keyboard-navigating
+    pub fn ring_target(&self, target: HitTarget) -> bool {
+        self.keyboard_nav && self.focused_target == Some(target)
+    }
+
+    pub fn ring_row(&self, idx: usize) -> bool {
+        self.keyboard_nav
+            && self.focused_row == Some(idx)
+            && self.focused_target != Some(HitTarget::MonitorContrastSlider(idx))
+    }
+
     // Sürükleme sırasında akıcı 60fps geri bildirim için iyimser değeri tercih eder
     // Prefers optimistic brightness during active slider drag for lag-free 60fps feedback
     pub fn display_brightness(&self, monitor: &MonitorInfo) -> u8 {

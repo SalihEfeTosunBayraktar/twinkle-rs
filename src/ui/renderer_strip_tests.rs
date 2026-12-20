@@ -13,7 +13,7 @@ use crate::ui::state::{HitTarget, UiInteraction, UiSnapshot};
 use crate::ui::test_render::{render_offscreen, write_png};
 
 const MONITORS: [(&str, u8); 2] = [("BOE0B9E (Internal)", 70), ("H25T7", 55)];
-const NAMES: [&str; 9] = ["Day", "Night", "Movie", "Reading", "Gaming", "Presentation", "Focus", "Evening", "Cinema"];
+pub(super) const NAMES: [&str; 9] = ["Day", "Night", "Movie", "Reading", "Gaming", "Presentation", "Focus", "Evening", "Cinema"];
 const ICONS: [&str; 9] = ["sun", "moon", "film", "book", "gamepad", "tv", "target", "sunrise", "headphones"];
 const COLORS: [&str; 9] = ["amber", "indigo", "rose", "sage", "teal", "sky", "lavender", "coral", "slate"];
 
@@ -23,7 +23,7 @@ fn id(name: &str) -> MonitorId {
 
 // Güncel değerler "Day" ön ayarıyla aynıdır; yani şeritte etkin görünen o olmalı
 // The live values equal the "Day" preset, so that tile must show up as active
-fn snapshot(count: usize, names: &[&str], language: Language) -> UiSnapshot {
+pub(super) fn snapshot(count: usize, names: &[&str], language: Language) -> UiSnapshot {
     let monitors = MONITORS
         .iter()
         .map(|(n, level)| MonitorInfo {

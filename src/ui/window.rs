@@ -98,7 +98,7 @@ impl FlyoutApp {
     pub(crate) fn show_flyout(&mut self) -> DeferredWinAction {
         if let Some(osd) = &mut self.osd { osd.hide(); }
         self.interaction.visible = true;
-        self.interaction.focused_target = None;
+        self.interaction.reset_focus();
         let stale_secs = self.config.app.timing.stale_refresh_secs;
         if self.interaction.last_refresh.elapsed() >= Duration::from_secs(stale_secs) {
             self.interaction.last_refresh = Instant::now();
@@ -114,7 +114,7 @@ impl FlyoutApp {
         self.interaction.dragging_contrast = None;
         self.interaction.hovered = None;
         self.interaction.tracking_mouse_leave = false;
-        self.interaction.focused_target = None;
+        self.interaction.reset_focus();
         DeferredWinAction::HideFlyout
     }
 

@@ -191,9 +191,7 @@ pub(crate) fn draw_frame(ctx: &RenderCtx<'_>) {
     } else {
         for (idx, row) in ctx.layout.monitor_rows.iter().enumerate() {
             if let Some(mon) = ctx.snapshot.monitors.get(idx) {
-                let row_focused = ctx.interaction.focused_row == Some(idx)
-                    && ctx.interaction.focused_target != Some(crate::ui::state::HitTarget::MonitorContrastSlider(idx));
-                draw_monitor_row(ctx, idx, row, mon, row_focused);
+                draw_monitor_row(ctx, idx, row, mon, ctx.interaction.ring_row(idx));
             }
         }
     }

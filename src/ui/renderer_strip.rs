@@ -52,7 +52,7 @@ pub fn draw_strip(ctx: &RenderCtx<'_>) {
 fn draw_tile(ctx: &RenderCtx<'_>, idx: usize, tile: RectF, preset: &crate::model::Preset) {
     let (cfg, theme) = (&ctx.app.presets, &ctx.theme.presets);
     let target = HitTarget::PresetTile(idx);
-    let (hovered, focused) = (ctx.interaction.hovered == Some(target), ctx.interaction.focused_target == Some(target));
+    let (hovered, focused) = (ctx.interaction.hovered == Some(target), ctx.interaction.ring_target(target));
     let active = is_active(preset, &ctx.snapshot.monitors);
     let tone = theme.tone(&preset.color, ctx.dark).unwrap_or(RgbaColor { r: 0.6, g: 0.6, b: 0.6, a: 1.0 });
     let fill_alpha = if hovered || active { theme.tint_hover_alpha } else { theme.tint_alpha };

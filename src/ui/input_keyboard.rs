@@ -13,6 +13,7 @@ pub fn handle_key_down(vk: u16, ctx: &InputCtx<'_>, interaction: &mut UiInteract
     if vk == VK_ESCAPE.0 {
         return InputOutcome { hide_flyout: true, ..Default::default() };
     }
+    interaction.note_key();
     handle_main_key(vk, ctx, interaction)
 }
 

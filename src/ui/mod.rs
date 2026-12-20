@@ -62,6 +62,8 @@ pub mod worker_transitions;
 #[cfg(test)]
 mod draft_tests;
 #[cfg(test)]
+mod focus_visible_tests;
+#[cfg(test)]
 mod layout_tests;
 #[cfg(test)]
 mod osd_logic_tests;

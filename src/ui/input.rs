@@ -35,6 +35,7 @@ pub fn handle_mouse_move(x: f32, y: f32, ctx: &InputCtx<'_>, interaction: &mut U
     let next_hover = hit_test(ctx.layout, x, y);
     if next_hover != interaction.hovered {
         interaction.hovered = next_hover;
+        interaction.note_pointer();
         return InputOutcome { needs_repaint: true, ..Default::default() };
     }
     InputOutcome::default()
@@ -42,6 +43,7 @@ pub fn handle_mouse_move(x: f32, y: f32, ctx: &InputCtx<'_>, interaction: &mut U
 
 pub fn handle_left_down(x: f32, y: f32, ctx: &InputCtx<'_>, interaction: &mut UiInteraction) -> (InputOutcome, bool) {
     interaction.focused_target = None;
+    interaction.note_pointer();
     if let Some(outcome) = strip_down(x, y, ctx, interaction) {
         return (outcome, true);
     }
