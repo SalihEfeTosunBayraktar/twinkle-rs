@@ -15,6 +15,7 @@
   <img src="https://img.shields.io/badge/boyut-~1.6%20MB-2ea043?style=flat-square" alt="Boyut ~1.6 MB" />
   <img src="https://img.shields.io/badge/dil-Rust-dea584?style=flat-square" alt="Rust ile geliştirildi" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/lisans-MIT-8b949e?style=flat-square" alt="MIT Lisansı" /></a>
+  <a href="https://rustyard.store/apps/twinkle-rs/"><img src="https://rustyard.store/badge.svg" alt="Rustyard'da listelendi"></a>
 </p>
 
 <p>
