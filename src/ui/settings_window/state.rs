@@ -94,7 +94,7 @@ impl SwState {
     pub fn sanitize(&mut self, frame: &Frame) {
         self.scroll = self.scroll.clamp(0.0, frame.layout.max_scroll());
         if let Some(SwTarget::Control(r)) = self.focused {
-            if frame.layout.control(r).is_none() {
+            if frame.layout.control(r).is_none_or(|c| c.rect.width() <= 0.0) {
                 self.focused = None;
                 self.draft.blur();
             }

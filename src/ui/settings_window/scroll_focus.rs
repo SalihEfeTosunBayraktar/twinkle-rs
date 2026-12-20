@@ -31,11 +31,12 @@ pub fn ensure_visible(scroll: f32, rect: RectF, viewport_h: f32, max_scroll: f32
 pub fn focus_order(layout: &WindowLayout) -> Vec<SwTarget> {
     let nav = (0..layout.nav.items.len()).map(SwTarget::Nav);
     let controls = layout.items.iter().enumerate().flat_map(|(item, it)| {
-        let count = match it {
-            ItemLayout::Card(card) => card.controls.len(),
-            _ => 0,
+        // Gizli (boş dikdörtgenli) karolar sekme sırasına girmez / Hidden (empty-rect) tiles stay out of the tab order
+        let shown = match it {
+            ItemLayout::Card(card) => card.controls.iter().enumerate().filter(|(_, c)| c.rect.width() > 0.0).map(|(i, _)| i).collect(),
+            _ => Vec::new(),
         };
-        (0..count).map(move |control| SwTarget::Control(ControlRef { item, control }))
+        shown.into_iter().map(move |control| SwTarget::Control(ControlRef { item, control }))
     });
     nav.chain(controls).collect()
 }

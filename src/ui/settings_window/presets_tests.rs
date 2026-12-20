@@ -31,7 +31,7 @@ fn monitors() -> Vec<MonitorInfo> {
         .collect()
 }
 
-fn snapshot(presets: usize) -> UiSnapshot {
+pub(super) fn snapshot(presets: usize) -> UiSnapshot {
     let mut settings = UserSettings::with_defaults(ThemeMode::System, Language::En);
     let live = monitors();
     settings.presets = (0..presets)
@@ -46,11 +46,11 @@ fn snapshot(presets: usize) -> UiSnapshot {
     UiSnapshot { monitors: live, settings, loading: false, error: None }
 }
 
-fn env<'a>(bundle: &'a ConfigBundle, snap: &'a UiSnapshot) -> Env<'a> {
+pub(super) fn env<'a>(bundle: &'a ConfigBundle, snap: &'a UiSnapshot) -> Env<'a> {
     Env { snapshot: snap, app: &bundle.app, locale: bundle.locales.for_language(Language::En), size: SIZE }
 }
 
-fn click(bundle: &ConfigBundle, snap: &UiSnapshot, state: &mut SwState, r: ControlRef) -> Outcome {
+pub(super) fn click(bundle: &ConfigBundle, snap: &UiSnapshot, state: &mut SwState, r: ControlRef) -> Outcome {
     let env = env(bundle, snap);
     let frame = state.build_frame(&env);
     let rect = frame.layout.control(r).unwrap().rect;
@@ -66,7 +66,7 @@ fn press_enter(bundle: &ConfigBundle, snap: &UiSnapshot, state: &mut SwState) ->
     key_down(state, &frame, &env, VK_RETURN.0, false)
 }
 
-fn only_preset_command(out: &Outcome) -> &PresetCommand {
+pub(super) fn only_preset_command(out: &Outcome) -> &PresetCommand {
     match &out.commands[..] {
         [UiCommand::Preset(cmd)] => cmd,
         other => panic!("expected one preset command, got {other:?}"),
@@ -146,7 +146,7 @@ fn switching_page_drops_the_selection() {
     assert!(state.selection.is_none());
 }
 
-fn editing_state() -> SwState {
+pub(super) fn editing_state() -> SwState {
     SwState { page: PAGE, selection: Some("p1".into()), ..Default::default() }
 }
 
@@ -157,7 +157,7 @@ fn edit_panel_offers_the_full_icon_catalog_and_every_color_key() {
     let frame = state.build_frame(&env(&bundle, &snap));
     let (PageItem::Grid { tiles: icons, .. }, PageItem::Grid { tiles: colors, .. }) = (&frame.items[6], &frame.items[7]) else { panic!() };
     assert!(icons.len() >= 48, "{} icons", icons.len());
-    assert_eq!(colors.len(), bundle.app.presets.color_keys.len());
+    assert_eq!(colors.len(), bundle.app.presets.color_keys.len() + 1, "every color plus the show more toggle");
     let selected = |tiles: &[crate::ui::settings_window::page::ControlSpec]| {
         tiles.iter().filter(|t| matches!(t.kind, ControlKind::Tile { selected: true, .. })).count()
     };
@@ -170,10 +170,11 @@ fn grid_tiles_wrap_inside_the_card_and_never_overlap() {
     let (snap, state) = (snapshot(2), editing_state());
     let f = state.build_frame(&env(&bundle, &snap));
     let crate::ui::settings_window::layout::ItemLayout::Card(grid) = &f.layout.items[6] else { panic!() };
-    assert!(grid.controls.iter().all(|c| c.rect.left >= grid.rect.left && c.rect.right <= grid.rect.right && c.rect.bottom <= grid.rect.bottom));
+    assert!(grid.controls.iter().filter(|c| c.rect.width() > 0.0).all(|c| c.rect.left >= grid.rect.left && c.rect.right <= grid.rect.right && c.rect.bottom <= grid.rect.bottom));
     let rows: std::collections::BTreeSet<_> = grid.controls.iter().map(|c| c.rect.top as i32).collect();
     assert!(rows.len() > 1, "81 icons must wrap onto several rows");
-    for pair in grid.controls.windows(2) {
+    let shown: Vec<_> = grid.controls.iter().filter(|c| c.rect.width() > 0.0).collect();
+    for pair in shown.windows(2) {
         let (a, b) = (pair[0].rect, pair[1].rect);
         assert!(b.left >= a.right || b.top >= a.bottom, "tiles overlap");
     }

@@ -55,7 +55,7 @@ pub fn layout_items(cfg: &SettingsWindowConfig, left: f32, width: f32, items: &[
                 ItemLayout::Section(RectF::from_xywh(left, y, width, cfg.section_height))
             }
             PageItem::Card(card) | PageItem::Badged { card, .. } | PageItem::AppCard { card, .. } => ItemLayout::Card(layout_card(cfg, left, y, width, card)),
-            PageItem::Grid { tiles, .. } => ItemLayout::Card(layout_grid(cfg, left, y, width, tiles)),
+            PageItem::Grid { tiles, collapsed, .. } => ItemLayout::Card(layout_grid(cfg, left, y, width, (tiles, *collapsed))),
             PageItem::Empty { .. } => empty_layout(left, y, width),
         };
         y = item_bottom(&layout, cfg) + cfg.card_gap;

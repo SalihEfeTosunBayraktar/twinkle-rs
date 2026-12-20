@@ -101,6 +101,8 @@ rename_title = "Ad"
 rename_description = "Yeni adı yaz ve Enter'a bas."
 icon_title = "Simge"
 color_title = "Renk"
+show_more = "Daha fazla göster"
+show_less = "Daha az göster"
 summary_none = "Kayıtlı ekran değeri yok"
 
 # Zamanlama sayfası: konum, geçiş, güneş kuralları / Schedule page: location, transition, sun entries

@@ -65,7 +65,8 @@ pub enum PageItem {
     Card(CardSpec),
     Empty { glyph: &'static str, title: String, description: String },
     // Başlıklı, satırlara sarılan karo ızgarası (simge/renk seçici) / Titled, wrapping tile grid (icon/color picker)
-    Grid { title: String, tiles: Vec<ControlSpec> },
+    // collapsed: Some => son karo "daha fazla/az" düğmesidir (Button); true iken yalnız ilk satırlar görünür / Some => the last tile is the show more/less Button; true shows only the first rows
+    Grid { title: String, tiles: Vec<ControlSpec>, collapsed: Option<bool> },
     // Solda özel (vektör) simge çizilen kart; kartın glyph'i yer ayırmak için Some("") olmalı
     // Card with a custom vector icon on the left; the card's glyph must be Some("") to reserve the column
     Badged { icon: String, color: String, card: CardSpec },

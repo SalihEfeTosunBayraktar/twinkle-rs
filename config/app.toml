@@ -106,6 +106,9 @@ name_input_width = 200
 picker_tile_size = 40
 picker_icon_size = 20
 picker_gap = 6
+# Daraltılmış seçicide görünen satır sayısı ve "daha fazla" düğmesi yüksekliği / Rows shown by a collapsed picker and its show more button height
+picker_collapsed_rows = 2
+picker_toggle_height = 32
 swatch_size = 28
 corner_radius = 4
 scroll_step = 64
@@ -129,7 +132,7 @@ fade_width = 28
 drag_threshold = 4
 # Renk anahtarları: seçici sırası ve yeni ön ayarların sırayla aldığı renkler (tonlar theme.toml'da)
 # Color keys: picker order and the colors new presets receive in turn (tones live in theme.toml)
-color_keys = ["sage", "sky", "lavender", "amber", "rose", "teal", "coral", "indigo", "moss", "sand", "slate", "mauve"]
+color_keys = ["sage", "sky", "lavender", "amber", "rose", "teal", "coral", "indigo", "moss", "sand", "slate", "mauve", "mint", "cyan", "cobalt", "orchid", "plum", "blush", "peach", "olive", "khaki", "clay", "stone", "steel"]
 default_icon = "sun"
 
 # Parlaklık geçişleri: varsayılan/üst süre (dk), adım aralığı (ms), süre bitince son yazım denemesi, güneş kaydırma sınırı (dk)

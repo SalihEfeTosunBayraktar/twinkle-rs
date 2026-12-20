@@ -51,3 +51,7 @@ mod app_profiles_tests;
 mod app_profiles_target_tests;
 #[cfg(test)]
 mod evidence_q31_tests;
+#[cfg(test)]
+mod presets_collapse_tests;
+#[cfg(test)]
+mod evidence_q34_tests;

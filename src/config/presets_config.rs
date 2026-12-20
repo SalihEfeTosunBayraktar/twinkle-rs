@@ -32,7 +32,8 @@ impl Default for PresetsConfig {
             max_presets: 24, max_name_len: 24, strip_top_gap: 4.0, tile_width: 72.0, tile_height: 62.0,
             tile_gap: 8.0, tile_radius: 10.0, tile_icon_size: 22.0, tile_label_height: 18.0, scroll_step: 80.0,
             fade_width: 28.0, drag_threshold: 4.0, default_icon: "sun".to_string(),
-            color_keys: ["sage", "sky", "lavender", "amber", "rose", "teal", "coral", "indigo", "moss", "sand", "slate", "mauve"]
+            color_keys: ["sage", "sky", "lavender", "amber", "rose", "teal", "coral", "indigo", "moss", "sand", "slate", "mauve",
+                "mint", "cyan", "cobalt", "orchid", "plum", "blush", "peach", "olive", "khaki", "clay", "stone", "steel"]
                 .map(String::from).to_vec(),
         }
     }

@@ -103,6 +103,8 @@ pub struct PresetsStrings {
     pub rename_description: String,
     pub icon_title: String,
     pub color_title: String,
+    pub show_more: String,
+    pub show_less: String,
     pub summary_none: String,
 }
 

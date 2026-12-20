@@ -36,7 +36,7 @@ pub(crate) fn draw_items(ctx: &SwRenderCtx<'_>) {
                 draw_card(ctx, idx, spec, card, false);
                 card.glyph.into_iter().for_each(|rect| draw_badge(ctx, rect, icon, color));
             }
-            (PageItem::Grid { title, tiles }, ItemLayout::Card(card)) => draw_grid(ctx, idx, title, tiles, card),
+            (PageItem::Grid { title, tiles, collapsed }, ItemLayout::Card(card)) => draw_grid(ctx, idx, (title, tiles, *collapsed), card),
             (PageItem::Empty { glyph, title, description }, ItemLayout::Empty { icon, title: t, desc }) => {
                 draw_glyph(ctx.rt, &f.empty_icon, *icon, glyph, &b.text_sec);
                 draw_text(ctx.rt, title, &f.empty_title, *t, &b.text_pri);

@@ -101,6 +101,8 @@ rename_title = "Name"
 rename_description = "Type a new name and press Enter."
 icon_title = "Icon"
 color_title = "Color"
+show_more = "Show more"
+show_less = "Show less"
 summary_none = "No display values stored"
 
 # Zamanlama sayfası: konum, geçiş, güneş kuralları / Schedule page: location, transition, sun entries

@@ -16,6 +16,9 @@ pub(super) const OVERWRITE: ControlId = ControlId(4002);
 // Karo kimlik tabanları (katalog/palet dizini eklenir) / Tile id bases (the catalog or palette index is added)
 const ICON_BASE: u16 = 5000;
 const COLOR_BASE: u16 = 6000;
+// Izgaraların "daha fazla/az" düğmeleri / The grids' show more/less buttons
+const ICON_TOGGLE: ControlId = ControlId(7000);
+const COLOR_TOGGLE: ControlId = ControlId(7001);
 
 // Seçili ön ayarın düzenleme kartları: ad, simge ızgarası, renk örnekleri
 // Edit cards of the selected preset: name, icon grid, color swatches
@@ -32,11 +35,19 @@ pub(super) fn edit_items(ctx: &PageCtx<'_>, preset: &Preset) -> Vec<PageItem> {
     let colors = ctx.app.presets.color_keys.iter().enumerate().map(|(i, key)| {
         tile(COLOR_BASE, i, TileVisual::Swatch(key.clone()), preset.color == *key)
     });
+    let (open_icons, open_colors) = (ctx.draft.icons_expanded, ctx.draft.colors_expanded);
     vec![
         card(GLYPH_RENAME, &p.rename_title, &p.rename_description, controls),
-        PageItem::Grid { title: p.icon_title.clone(), tiles: icons.collect() },
-        PageItem::Grid { title: p.color_title.clone(), tiles: colors.collect() },
+        grid(&p.icon_title, icons.collect(), (ICON_TOGGLE, open_icons), (&p.show_more, &p.show_less)),
+        grid(&p.color_title, colors.collect(), (COLOR_TOGGLE, open_colors), (&p.show_more, &p.show_less)),
     ]
+}
+
+// Izgara öğesi: karolar + sonda daralt/genişlet düğmesi / Grid item: tiles plus a trailing collapse/expand button
+fn grid(title: &str, mut tiles: Vec<ControlSpec>, (id, expanded): (ControlId, bool), (more, less): (&str, &str)) -> PageItem {
+    let label = if expanded { less } else { more };
+    tiles.push(ControlSpec { id, kind: ControlKind::Button { label: label.to_string(), enabled: true } });
+    PageItem::Grid { title: title.to_string(), tiles, collapsed: Some(!expanded) }
 }
 
 fn tile(base: u16, index: usize, visual: TileVisual, selected: bool) -> ControlSpec {
@@ -52,11 +63,13 @@ pub(super) fn handle_edit_action(id: ControlId, _option: usize, ctx: &mut Action
             PresetCommand::Rename { id: preset_id, name: ctx.draft.rename_text.clone() }
         }
         OVERWRITE => PresetCommand::Overwrite(preset_id),
+        ICON_TOGGLE => return ctx.draft.icons_expanded = !ctx.draft.icons_expanded,
+        COLOR_TOGGLE => return ctx.draft.colors_expanded = !ctx.draft.colors_expanded,
         ControlId(n) if (ICON_BASE..COLOR_BASE).contains(&n) => {
             let Some(icon) = icon_keys().nth(usize::from(n - ICON_BASE)) else { return };
             PresetCommand::SetIcon { id: preset_id, icon: icon.to_string() }
         }
-        ControlId(n) if n >= COLOR_BASE => {
+        ControlId(n) if (COLOR_BASE..ICON_TOGGLE.0).contains(&n) => {
             let Some(color) = ctx.app.presets.color_keys.get(usize::from(n - COLOR_BASE)) else { return };
             PresetCommand::SetColor { id: preset_id, color: color.clone() }
         }

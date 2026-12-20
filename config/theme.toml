@@ -164,3 +164,63 @@ dark = "#9AA9BB"
 key = "mauve"
 light = "#A0707F"
 dark = "#C99AA8"
+
+[[presets.palette]]
+key = "mint"
+light = "#5BA08E"
+dark = "#8CCDBB"
+
+[[presets.palette]]
+key = "cyan"
+light = "#4D9DB5"
+dark = "#86C8DC"
+
+[[presets.palette]]
+key = "cobalt"
+light = "#4E6FB0"
+dark = "#7F9DDB"
+
+[[presets.palette]]
+key = "orchid"
+light = "#A66FB0"
+dark = "#CE9CD8"
+
+[[presets.palette]]
+key = "plum"
+light = "#85608A"
+dark = "#B590BA"
+
+[[presets.palette]]
+key = "blush"
+light = "#C98A98"
+dark = "#EDB4C0"
+
+[[presets.palette]]
+key = "peach"
+light = "#CC8660"
+dark = "#EDB08E"
+
+[[presets.palette]]
+key = "olive"
+light = "#8A8A45"
+dark = "#B8B873"
+
+[[presets.palette]]
+key = "khaki"
+light = "#A89A5A"
+dark = "#D2C484"
+
+[[presets.palette]]
+key = "clay"
+light = "#A8705A"
+dark = "#D09A82"
+
+[[presets.palette]]
+key = "stone"
+light = "#8C8680"
+dark = "#BAB4AE"
+
+[[presets.palette]]
+key = "steel"
+light = "#5F7F9A"
+dark = "#93B1CB"

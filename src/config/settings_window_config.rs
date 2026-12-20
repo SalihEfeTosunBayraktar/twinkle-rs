@@ -48,6 +48,9 @@ pub struct SettingsWindowConfig {
     pub picker_tile_size: f32,
     pub picker_icon_size: f32,
     pub picker_gap: f32,
+    // Daraltılmış seçicide görünen satır sayısı ve "daha fazla" düğmesinin yüksekliği / Rows shown by a collapsed picker and the height of its show more button
+    pub picker_collapsed_rows: usize,
+    pub picker_toggle_height: f32,
     pub swatch_size: f32,
     pub corner_radius: f32,
     pub scroll_step: f32,
@@ -68,7 +71,7 @@ impl Default for SettingsWindowConfig {
             toggle_label_width: 44.0, segment_width: 96.0, slider_width: 200.0,
             time_input_width: 88.0, brightness_input_width: 72.0, button_width: 96.0, button_char_width: 7.0, button_pad: 28.0, coord_input_width: 112.0,
             icon_button_size: 32.0, dropdown_width: 224.0, empty_height: 200.0, name_input_width: 200.0, picker_tile_size: 40.0,
-            picker_icon_size: 20.0, picker_gap: 6.0, swatch_size: 28.0, corner_radius: 4.0, scroll_step: 64.0,
+            picker_icon_size: 20.0, picker_gap: 6.0, picker_collapsed_rows: 2, picker_toggle_height: 32.0, swatch_size: 28.0, corner_radius: 4.0, scroll_step: 64.0,
         }
     }
 }
@@ -83,6 +86,7 @@ impl SettingsWindowConfig {
             && self.card_height >= self.control_height
             && self.scroll_step > 0.0
             && self.picker_tile_size > self.picker_icon_size
+            && self.picker_collapsed_rows > 0
     }
 }
 
