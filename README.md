@@ -30,6 +30,10 @@
 
 </div>
 
+<p align="center">
+  A native Rust rewrite of <a href="https://github.com/xanderfrangos/twinkle-tray">Twinkle Tray</a> by Xander Frangos. See <a href="NOTICE.md">NOTICE</a>.
+</p>
+
 ---
 
 ## Screenshots
@@ -129,6 +133,11 @@ src/
   service/   # BrightnessCoordinator, TimeOfDayScheduler, WindowsAutostartGateway, FileSettingsRepository
   ui/        # Win32 flyout, Direct2D1/DirectWrite renderer, Fluent icons, tray wheel hook, async worker
 ```
+
+## Credits
+
+- [Twinkle Tray](https://github.com/xanderfrangos/twinkle-tray) by Xander Frangos (MIT). The idea and the user-facing behaviour of twinkle-rs come from this project. If you like it, please star the original.
+- Preset glyphs are from [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) by Microsoft (MIT).
 
 ## License
 

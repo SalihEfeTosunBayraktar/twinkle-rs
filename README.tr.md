@@ -30,6 +30,10 @@
 
 </div>
 
+<p align="center">
+  Xander Frangos'un <a href="https://github.com/xanderfrangos/twinkle-tray">Twinkle Tray</a> uygulamasının yerel Rust yeniden yazımıdır. Ayrıntılar için <a href="NOTICE.md">NOTICE</a> dosyasına bakın.
+</p>
+
 ---
 
 ## Ekran Görüntüleri
@@ -129,6 +133,11 @@ src/
   service/   # BrightnessCoordinator, TimeOfDayScheduler, WindowsAutostartGateway, FileSettingsRepository
   ui/        # Win32 açılır panel, Direct2D1/DirectWrite çizici, Fluent simgeler, tepsi tekerlek kancası, işçi
 ```
+
+## Teşekkür
+
+- Xander Frangos'un [Twinkle Tray](https://github.com/xanderfrangos/twinkle-tray) projesi (MIT). twinkle-rs'in fikri ve kullanıcıya dönük davranışı bu projeden gelir. Beğendiyseniz özgün projeye yıldız verin.
+- Ön ayar simgeleri Microsoft'un [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) projesinden alınmıştır (MIT).
 
 ## Lisans
 
