@@ -113,6 +113,6 @@ fn schedule_entry_toggle_and_delete_target_the_right_entry() {
     state.scroll = state.build_frame(&env).layout.max_scroll();
     let out = click(&bundle, &snap, &mut state, ControlRef { item: ADD_ITEM + 2, control: 0 }, 1);
     assert!(matches!(&out.commands[..], [UiCommand::ToggleSchedule(id)] if id == "s1"));
-    let out = click(&bundle, &snap, &mut state, ControlRef { item: ADD_ITEM + 1, control: 1 }, 0);
+    let out = click(&bundle, &snap, &mut state, ControlRef { item: ADD_ITEM + 1, control: 2 }, 0);
     assert!(matches!(&out.commands[..], [UiCommand::RemoveSchedule(id)] if id == "s0"));
 }

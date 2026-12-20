@@ -16,6 +16,9 @@ pub fn key_down(state: &mut SwState, frame: &Frame, env: &Env<'_>, vk: u16, shif
     state.focus_visible = true;
     if vk == VK_ESCAPE.0 {
         if state.draft.active_field.is_some() {
+            if state.draft.is_editing_entry() {
+                state.selection = None;
+            }
             state.draft.blur();
             return Outcome::repaint();
         }

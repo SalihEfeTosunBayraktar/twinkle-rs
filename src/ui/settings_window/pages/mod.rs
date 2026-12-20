@@ -9,6 +9,9 @@ mod presets_edit;
 mod schedule;
 mod schedule_actions;
 mod schedule_cards;
+mod schedule_edit;
+#[cfg(test)]
+mod schedule_edit_tests;
 #[cfg(test)]
 mod schedule_tests;
 

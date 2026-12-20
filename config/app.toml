@@ -26,7 +26,7 @@ flyout_width = 360
 flyout_padding = 16
 row_height = 64
 corner_radius = 12
-max_schedules = 5
+max_schedules = 100
 
 # Tekerlek parlaklık OSD'si: süreler ms, ölçüler DIP / Wheel brightness OSD: timings in ms, sizes in DIPs
 [osd]

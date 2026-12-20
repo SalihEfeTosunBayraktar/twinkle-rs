@@ -1,6 +1,7 @@
 pub mod app_picker;
 pub mod d2d_helpers;
 pub mod draft;
+mod draft_edit;
 mod draft_geo;
 mod draft_input;
 pub mod dwrite_helpers;

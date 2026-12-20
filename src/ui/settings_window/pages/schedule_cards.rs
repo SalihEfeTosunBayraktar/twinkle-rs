@@ -7,12 +7,13 @@ use crate::ui::draft::{DraftField, TriggerKind};
 use crate::ui::draft_geo::format_degrees;
 use crate::ui::settings_window::page::{CardSpec, ControlId, ControlKind, ControlSpec, PageCtx, PageItem};
 use crate::ui::settings_window::pages::schedule::*;
+use crate::ui::settings_window::pages::schedule_edit::edit_card;
 
 pub(super) fn card(glyph: &'static str, title: &str, description: &str, controls: Vec<ControlSpec>) -> PageItem {
     PageItem::Card(CardSpec { glyph: Some(glyph), title: title.to_string(), description: description.to_string(), controls })
 }
 
-fn control(id: ControlId, kind: ControlKind) -> ControlSpec {
+pub(super) fn control(id: ControlId, kind: ControlKind) -> ControlSpec {
     ControlSpec { id, kind }
 }
 
@@ -28,6 +29,11 @@ fn coord_text(ctx: &PageCtx<'_>, field: DraftField, draft_text: &str, saved: Opt
         return draft_text.to_string();
     }
     saved.map(format_degrees).unwrap_or_default()
+}
+
+// Odakta değilken parlaklık metnine yüzde işareti ekler / Appends the percent sign to a brightness text while it is not focused
+pub(super) fn percent_text(ctx: &PageCtx<'_>, text: &str, focused: bool) -> String {
+    if focused || text.is_empty() { text.to_string() } else { format!("{text}{}", ctx.locale.flyout.percent_suffix) }
 }
 
 // Ana anahtar: kapalıyken sayfada yalnız bu kart görünür / Master switch: the only card shown while off
@@ -81,11 +87,7 @@ pub(super) fn trigger_card(ctx: &PageCtx<'_>) -> PageItem {
 pub(super) fn add_card(ctx: &PageCtx<'_>) -> PageItem {
     let (d, b, w, p) = (ctx.draft, &ctx.app.brightness, &ctx.locale.settings_window, &ctx.locale.schedule_page);
     let full = ctx.snapshot.settings.schedules.len() >= ctx.app.ui.max_schedules;
-    let bright_text = if d.active_field == Some(DraftField::Brightness) || d.brightness_text.is_empty() {
-        d.brightness_text.clone()
-    } else {
-        format!("{}{}", d.brightness_text, ctx.locale.flyout.percent_suffix)
-    };
+    let bright_text = percent_text(ctx, &d.brightness_text, d.active_field == Some(DraftField::Brightness));
     let solar = d.geo.kind != TriggerKind::Fixed;
     let when_ok = if solar { d.trigger(ctx.app.transitions.max_solar_offset_min).is_some() } else { d.is_time_valid() };
     let when = if solar {
@@ -111,7 +113,10 @@ pub(super) fn entry_cards(ctx: &PageCtx<'_>) -> Vec<PageItem> {
         items.push(card(GLYPH_CLOCK, &ctx.locale.settings.schedule_empty, &w.schedule_empty_hint, Vec::new()));
     }
     let visible = schedules.iter().take(ctx.app.ui.max_schedules).enumerate();
-    items.extend(visible.map(|(idx, entry)| entry_card(ctx, idx, entry)));
+    items.extend(visible.map(|(idx, entry)| match ctx.selection {
+        Some(id) if id == entry.id => edit_card(ctx, entry),
+        _ => entry_card(ctx, idx, entry),
+    }));
     items
 }
 
@@ -126,6 +131,7 @@ fn entry_card(ctx: &PageCtx<'_>, idx: usize, entry: &ScheduleEntry) -> PageItem 
     let offset = idx as u16;
     let controls = vec![
         control(ControlId(TOGGLE_BASE + offset), ControlKind::Toggle { on: entry.enabled }),
+        control(ControlId(EDIT_BASE + offset), ControlKind::IconButton { glyph: GLYPH_EDIT, tooltip: p.edit_tooltip.clone() }),
         control(ControlId(DELETE_BASE + offset), ControlKind::IconButton { glyph: GLYPH_DELETE, tooltip: ctx.locale.settings.schedule_remove.clone() }),
     ];
     let glyph = match entry.trigger {

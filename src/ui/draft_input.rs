@@ -14,6 +14,9 @@ impl ScheduleDraft {
             DraftField::Brightness => Some(&mut self.brightness_text),
             DraftField::Name => Some(&mut self.name_text),
             DraftField::Rename => Some(&mut self.rename_text),
+            DraftField::EditTime => Some(&mut self.edit.time),
+            DraftField::EditBrightness => Some(&mut self.edit.brightness),
+            DraftField::EditOffset => Some(&mut self.edit.offset),
         }
     }
 

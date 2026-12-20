@@ -32,6 +32,11 @@ pub struct SchedulePageStrings {
     pub entry_today: String,
     pub entry_no_location: String,
     pub entry_no_sun: String,
+    pub edit_tooltip: String,
+    pub edit_title: String,
+    pub edit_description: String,
+    pub edit_save: String,
+    pub edit_cancel_tooltip: String,
 }
 
 // Boşta karartma sayfası metinleri; {n} yer tutucusu değerle değişir / Idle dimming page strings; {n} is replaced by the value

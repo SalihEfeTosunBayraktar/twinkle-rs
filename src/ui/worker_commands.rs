@@ -29,6 +29,11 @@ pub fn execute_command(
                 }
             })
         }
+        UiCommand::UpdateSchedule(entry) => mutate_schedules(coordinator, scheduler, |list| {
+            if let Some(slot) = list.iter_mut().find(|s| s.id == entry.id) {
+                *slot = entry;
+            }
+        }),
         UiCommand::ToggleSchedule(id) => mutate_schedules(coordinator, scheduler, |list| {
             if let Some(item) = list.iter_mut().find(|s| s.id == id) {
                 item.enabled = !item.enabled;

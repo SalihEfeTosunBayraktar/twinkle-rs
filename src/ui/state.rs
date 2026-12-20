@@ -64,6 +64,7 @@ pub enum UiCommand {
     SetTheme(ThemeMode),
     SetLanguage(Language),
     AddSchedule(ScheduleEntry),
+    UpdateSchedule(ScheduleEntry),
     ToggleSchedule(String),
     RemoveSchedule(String),
     // Ayarlar penceresinin son konumu/boyutu / Last settings window position and size

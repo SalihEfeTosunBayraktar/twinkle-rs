@@ -134,6 +134,11 @@ minutes_short = "min"
 entry_today = "Today at {n}. Sets all displays to this brightness"
 entry_no_location = "Save a location above to use this entry"
 entry_no_sun = "No sunrise or sunset today at this location, so this entry is skipped"
+edit_tooltip = "Edit"
+edit_title = "Edit entry"
+edit_description = "Esc cancels"
+edit_save = "Save"
+edit_cancel_tooltip = "Cancel"
 
 # Boşta karartma sayfası / Idle dimming page
 [idle_page]

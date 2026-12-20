@@ -134,6 +134,11 @@ minutes_short = "dk"
 entry_today = "Bugün {n}. Tüm ekranları bu parlaklığa getirir"
 entry_no_location = "Bu kuralı kullanmak için yukarıdan konum kaydet"
 entry_no_sun = "Bu konumda bugün gün doğumu/batımı yok, kural atlanır"
+edit_tooltip = "Düzenle"
+edit_title = "Girişi düzenle"
+edit_description = "Esc iptal eder"
+edit_save = "Kaydet"
+edit_cancel_tooltip = "İptal"
 
 # Boşta karartma sayfası / Idle dimming page
 [idle_page]

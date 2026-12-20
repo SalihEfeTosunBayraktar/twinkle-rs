@@ -1,4 +1,5 @@
 use crate::model::BrightnessLevel;
+pub use crate::ui::draft_edit::EditDraft;
 pub use crate::ui::draft_geo::{GeoDraft, TriggerKind};
 
 // Zamanlama taslağı için varsayılan metin değerleri / Default text values for schedule draft
@@ -23,6 +24,10 @@ pub enum DraftField {
     Name,
     // Seçili ön ayarın yeniden adlandırma kutusu / Rename box of the selected preset
     Rename,
+    // Düzenlenen zamanlama girişinin saat, parlaklık ve kaydırma kutuları / Time, brightness and offset boxes of the schedule entry being edited
+    EditTime,
+    EditBrightness,
+    EditOffset,
 }
 
 // Ayarlar görünümündeki yeni zamanlama ekleme satırı metin durumu
@@ -34,9 +39,13 @@ pub struct ScheduleDraft {
     pub name_text: String,
     pub rename_text: String,
     pub geo: GeoDraft,
+    pub edit: EditDraft,
     pub active_field: Option<DraftField>,
     pub replace_on_type: bool,
     pub invalid_input: bool,
+    // Ön ayar düzenlemede simge/renk ızgarasının açık olup olmadığı / Whether the preset icon/color grids are expanded
+    pub icons_expanded: bool,
+    pub colors_expanded: bool,
 }
 
 impl Default for ScheduleDraft {
@@ -47,9 +56,12 @@ impl Default for ScheduleDraft {
             name_text: String::new(),
             rename_text: String::new(),
             geo: GeoDraft::default(),
+            edit: EditDraft::default(),
             active_field: None,
             replace_on_type: false,
             invalid_input: false,
+            icons_expanded: false,
+            colors_expanded: false,
         }
     }
 }
@@ -107,6 +119,7 @@ impl ScheduleDraft {
             Some(DraftField::Brightness) => self.push_brightness_char(ch),
             Some(DraftField::Name | DraftField::Rename) => self.push_name_char(ch),
             Some(field @ (DraftField::Latitude | DraftField::Longitude | DraftField::Offset)) => self.push_geo_char(field, ch),
+            Some(field @ (DraftField::EditTime | DraftField::EditBrightness | DraftField::EditOffset)) => self.push_edit_char(field, ch),
             None => false,
         }
     }

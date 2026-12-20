@@ -80,8 +80,7 @@ impl ScheduleDraft {
     }
 
     pub fn parse_offset(&self, max_abs: i16) -> Option<i16> {
-        let value: i16 = self.geo.offset.trim().trim_start_matches('+').parse().ok()?;
-        (value.abs() <= max_abs).then_some(value)
+        parse_offset_text(&self.geo.offset, max_abs)
     }
 
     // Seçili tür ve kaydırmadan tetikleyici üretir / Builds the trigger from the selected kind and offset
@@ -92,6 +91,12 @@ impl ScheduleDraft {
             TriggerKind::Sunset => self.parse_offset(max_offset).map(|offset_min| ScheduleTrigger::Sunset { offset_min }),
         }
     }
+}
+
+// "+30", "-15" veya "0" kaydırmasını sınır içinde ayrıştırır / Parses an offset such as "+30" within the bound
+pub(crate) fn parse_offset_text(text: &str, max_abs: i16) -> Option<i16> {
+    let value: i16 = text.trim().trim_start_matches('+').parse().ok()?;
+    (value.abs() <= max_abs).then_some(value)
 }
 
 fn accepts_coord_char(current: &str, ch: char) -> bool {

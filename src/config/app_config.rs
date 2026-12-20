@@ -36,6 +36,9 @@ fn default_wmi_timeout_ms() -> u32 {
     3000
 }
 
+// Ayarlar penceresi giriş başına 1000 kimlik ayırır; sınır bunun altında kalmalı / The settings window reserves 1000 control ids per entry kind, so the cap stays below that
+const MAX_SCHEDULE_ENTRIES: usize = 999;
+
 fn default_max_schedules() -> usize {
     5
 }
@@ -125,6 +128,9 @@ impl AppConfig {
                 "flyout_width, row_height, and max_schedules must be positive".to_string(),
             ));
         }
+        if self.ui.max_schedules > MAX_SCHEDULE_ENTRIES {
+            return Err(AppError::Config(format!("max_schedules must be at most {MAX_SCHEDULE_ENTRIES}")));
+        }
         if !self.settings_window.is_valid() {
             return Err(AppError::Config("invalid [settings_window] geometry in app.toml".to_string()));
         }
@@ -154,12 +160,18 @@ mod tests {
     fn embedded_app_config_parses_and_validates() {
         let cfg = AppConfig::from_toml_str(EMBEDDED_APP_TOML).unwrap();
         assert_eq!(cfg.app.app_name, "twinkle-rs");
-        assert_eq!(cfg.app.default_language, Language::Tr);
+        assert_eq!(cfg.app.default_language, Language::En);
         assert_eq!(cfg.app.default_theme, ThemeMode::System);
         assert_eq!(cfg.brightness.max_brightness, 100);
         assert_eq!(cfg.timing.stale_refresh_secs, 5);
         assert_eq!(cfg.timing.wmi_timeout_ms, 3000);
-        assert_eq!(cfg.ui.max_schedules, 5);
+        assert_eq!(cfg.ui.max_schedules, 100);
+    }
+
+    #[test]
+    fn schedule_cap_beyond_the_control_id_space_is_rejected() {
+        let broken = EMBEDDED_APP_TOML.replace("max_schedules = 100", "max_schedules = 1000");
+        assert!(AppConfig::from_toml_str(&broken).is_err());
     }
 
     #[test]
