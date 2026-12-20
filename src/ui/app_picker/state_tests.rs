@@ -29,13 +29,17 @@ impl RunningAppsSource for FakeRunning {
     }
 }
 
+fn exes(add: &[PickEntry]) -> Vec<String> {
+    add.iter().map(|e| e.exe.clone()).collect()
+}
+
 pub(super) fn entry(name: &str, path: &str, running: bool) -> PickEntry {
     let exe = crate::model::app_pick::file_name(path).to_lowercase();
     PickEntry { name: name.into(), path: path.into(), exe, running }
 }
 
 fn rule(exe: &str) -> AppProfile {
-    AppProfile { id: "r".into(), exe: exe.into(), target: ProfileTarget::Brightness(30), fullscreen_only: false, enabled: true }
+    AppProfile { id: "r".into(), exe: exe.into(), target: ProfileTarget::Brightness(30), fullscreen_only: false, enabled: true, path: None, name: None }
 }
 
 fn layout() -> PickerLayout {
@@ -124,11 +128,16 @@ fn add_selected_sends_one_add_per_checked_exe_with_the_default_target() {
     click(&mut s, &l, PickerHit::Row(1));
     let out = click(&mut s, &l, PickerHit::Add);
     assert!(out.close);
-    assert_eq!(out.add, ["app01.exe", "app03.exe"], "list order");
+    assert_eq!(exes(&out.add), ["app01.exe", "app03.exe"], "list order");
     let target = ProfileTarget::Preset("p0".into());
     let cmds = profile_adds(&out.add, &target, 7);
     let adds: Vec<(&str, &str)> = cmds.iter().map(|c| match c {
-        UiCommand::Profile(ProfileCommand::Add { id, exe, target: t }) => { assert_eq!(t, &target); (id.as_str(), exe.as_str()) }
+        UiCommand::Profile(ProfileCommand::Add { id, exe, target: t, path, name }) => {
+            assert_eq!(t, &target);
+            assert!(path.as_deref().is_some_and(|p| p.to_lowercase().ends_with(exe)), "the full path is stored: {path:?}");
+            assert!(name.is_some(), "the display name is stored");
+            (id.as_str(), exe.as_str())
+        }
         other => panic!("unexpected {other:?}"),
     }).collect();
     assert_eq!(adds, [("profile_7_0", "app01.exe"), ("profile_7_1", "app03.exe")], "unique ids even within one millisecond");
@@ -168,7 +177,7 @@ fn arrow_keys_move_through_the_list_scroll_it_and_space_or_enter_act() {
     let _ = char_input(&mut s, ' ');
     assert!(s.is_checked("app25.exe"));
     let out = key_down(&mut s, &l, VK_RETURN.0, false);
-    assert_eq!(out.add, ["app25.exe"]);
+    assert_eq!(exes(&out.add), ["app25.exe"]);
     (0..30).for_each(|_| { let _ = key_down(&mut s, &l, VK_UP.0, false); });
     assert_eq!(s.focus, PickerFocus::Search, "up from the first row returns to the search box");
 }
@@ -196,4 +205,15 @@ fn browse_button_asks_for_the_file_dialog_and_the_result_is_added_checked() {
     assert_eq!((s.entries.len(), s.cursor), (4, 3));
     assert!(!s.add_browsed(r"C:\x\game.exe", &[rule("Game.exe")]), "an app with a rule is ignored");
     assert!(!s.add_browsed(r"C:\x\notes.txt", &[]));
+}
+
+#[test]
+fn a_browsed_exe_is_added_with_its_full_path_and_a_name() {
+    let (mut s, l) = (many(1), layout());
+    assert!(s.add_browsed(r"D:\Games\Elden Ring\eldenring.exe", &[]));
+    let out = click(&mut s, &l, PickerHit::Add);
+    let browsed = out.add.iter().find(|e| e.exe == "eldenring.exe").expect("the browsed app is added");
+    assert_eq!((browsed.path.as_str(), browsed.name.as_str()), (r"D:\Games\Elden Ring\eldenring.exe", "eldenring"));
+    let cmds = profile_adds(&out.add, &ProfileTarget::Brightness(30), 1);
+    assert!(cmds.iter().any(|c| matches!(c, UiCommand::Profile(ProfileCommand::Add { path: Some(p), name: Some(n), .. }) if p.ends_with("eldenring.exe") && n == "eldenring")));
 }

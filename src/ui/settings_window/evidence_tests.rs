@@ -17,6 +17,7 @@ use crate::ui::settings_window::layout::{ControlRef, Hit, SwTarget};
 use crate::ui::settings_window::layout_tests::snapshot;
 use crate::ui::settings_window::renderer_frame::{draw_settings_frame, SwRenderCtx};
 use crate::ui::settings_window::resources::{SwBrushes, SwFormats};
+use crate::ui::settings_window::rule_icons::RuleIcons;
 use crate::ui::settings_window::state::{Env, SwState};
 use crate::ui::state::UiSnapshot;
 
@@ -34,6 +35,11 @@ pub(super) struct Shot<'a> {
 // Gerçek ayarlar penceresi çizimini ekran dışı DIB'e yapar (opak/Mica'sız mod) ve BGRA pikselleri döner
 // Draws the real settings window offscreen into a DIB (opaque, non-Mica mode); returns BGRA pixels
 pub(super) fn render(bundle: &ConfigBundle, shot: &Shot<'_>) -> (u32, u32, Vec<u32>) {
+    render_with_icons(bundle, shot, &RuleIcons::default())
+}
+
+// Aynısı, kural kartları için verilen uygulama simgeleriyle / The same, with the app icons given for the rule cards
+pub(super) fn render_with_icons(bundle: &ConfigBundle, shot: &Shot<'_>, icons: &RuleIcons) -> (u32, u32, Vec<u32>) {
     let locale = bundle.locales.for_language(shot.language);
     let env = Env { snapshot: &shot.snap, app: &bundle.app, locale, size: shot.size };
     let frame = shot.state.build_frame(&env);
@@ -57,6 +63,7 @@ pub(super) fn render(bundle: &ConfigBundle, shot: &Shot<'_>) -> (u32, u32, Vec<u
         rt: &rt, dwrite: &dwrite, frame: &frame, state: &shot.state, cfg: &bundle.app.settings_window,
         locale, formats: &formats, brushes: &brushes, opaque: true,
         presets: &bundle.theme.presets, dark: std::ptr::eq(shot.palettes.0, &bundle.theme.dark),
+        icons, app_icon_size: bundle.app.app_profiles.icon_size,
     };
     unsafe { rt.BeginDraw() };
     draw_settings_frame(&ctx);

@@ -13,7 +13,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use crate::ui::app_picker::window::PickerArgs;
 use crate::ui::settings_window::input::{mouse_down, mouse_leave, mouse_move, mouse_up, mouse_wheel};
 use crate::ui::settings_window::input_keyboard::{char_input, key_down};
-use crate::ui::settings_window::state::Outcome;
+use crate::ui::settings_window::menu::run_menu;
+use crate::ui::settings_window::rule_icons_loader::WM_APP_RULE_ICONS;
+use crate::ui::settings_window::state::{MenuRequest, Outcome};
 use crate::ui::settings_window::window::{SettingsWindowApp, WM_APP_SETTINGS_CLOSED, WM_APP_SETTINGS_REFRESH};
 use crate::ui::theme_resolver::read_windows_apps_light_theme;
 use crate::ui::window_win32::{dip_to_px, px_to_dip, track_mouse_leave, window_dpi};
@@ -29,6 +31,7 @@ enum After {
     Release,
     Close,
     OpenPicker,
+    Menu(MenuRequest),
 }
 
 pub(crate) unsafe extern "system" fn settings_wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
@@ -119,6 +122,10 @@ fn dispatch(app: &mut SettingsWindowApp, hwnd: HWND, msg: u32, wparam: WPARAM, l
             app.save_bounds();
             After::Nothing
         }
+        WM_APP_RULE_ICONS => {
+            app.on_rule_icons();
+            After::Repaint
+        }
         WM_MOUSELEAVE => to_after(app.handle(|s, _, _| mouse_leave(s)), After::Nothing),
         WM_CHAR => {
             let ch = char::from_u32(wparam.0 as u32)?;
@@ -163,11 +170,16 @@ fn mouse(app: &mut SettingsWindowApp, hwnd: HWND, msg: u32, wparam: WPARAM, lpar
 }
 
 fn to_after(out: Outcome, otherwise: After) -> After {
-    match (out.close, otherwise) {
-        (true, _) => After::Close,
-        (false, _) if out.open_picker => After::OpenPicker,
-        (false, After::Nothing) if out.repaint => After::Repaint,
-        (false, other) => other,
+    if out.close {
+        return After::Close;
+    }
+    if let Some(menu) = out.menu {
+        return After::Menu(menu);
+    }
+    match otherwise {
+        _ if out.open_picker => After::OpenPicker,
+        After::Nothing if out.repaint => After::Repaint,
+        other => other,
     }
 }
 
@@ -181,6 +193,10 @@ fn run_after(hwnd: HWND, cell: &RefCell<SettingsWindowApp>, after: After) {
             After::Release => { let _ = ReleaseCapture(); let _ = InvalidateRect(hwnd, None, false); }
             After::Close => { let _ = DestroyWindow(hwnd); }
             After::OpenPicker => open_picker(hwnd, cell),
+            After::Menu(request) => {
+                let _ = ReleaseCapture();
+                run_menu(hwnd, cell, &request);
+            }
         }
     }
 }

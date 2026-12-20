@@ -41,6 +41,7 @@ pub struct SettingsWindowConfig {
     pub button_pad: f32,
     pub coord_input_width: f32,
     pub icon_button_size: f32,
+    pub dropdown_width: f32,
     pub empty_height: f32,
     // Ön ayar sayfası: ad kutusu, simge/renk seçici ölçüleri / Presets page: name box and icon/color picker metrics
     pub name_input_width: f32,
@@ -66,7 +67,7 @@ impl Default for SettingsWindowConfig {
             control_height: 32.0, control_gap: 8.0, toggle_width: 40.0, toggle_height: 20.0,
             toggle_label_width: 44.0, segment_width: 96.0, slider_width: 200.0,
             time_input_width: 88.0, brightness_input_width: 72.0, button_width: 96.0, button_char_width: 7.0, button_pad: 28.0, coord_input_width: 112.0,
-            icon_button_size: 32.0, empty_height: 200.0, name_input_width: 200.0, picker_tile_size: 40.0,
+            icon_button_size: 32.0, dropdown_width: 224.0, empty_height: 200.0, name_input_width: 200.0, picker_tile_size: 40.0,
             picker_icon_size: 20.0, picker_gap: 6.0, swatch_size: 28.0, corner_radius: 4.0, scroll_step: 64.0,
         }
     }

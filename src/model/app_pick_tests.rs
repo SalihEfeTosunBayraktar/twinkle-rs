@@ -10,7 +10,7 @@ fn win(title: &str, path: &str) -> RunningApp {
 }
 
 fn rule(exe: &str) -> AppProfile {
-    AppProfile { id: "r".into(), exe: exe.into(), target: ProfileTarget::Brightness(30), fullscreen_only: false, enabled: true }
+    AppProfile { id: "r".into(), exe: exe.into(), target: ProfileTarget::Brightness(30), fullscreen_only: false, enabled: true, path: None, name: None }
 }
 
 fn names(list: &[PickEntry]) -> Vec<&str> {

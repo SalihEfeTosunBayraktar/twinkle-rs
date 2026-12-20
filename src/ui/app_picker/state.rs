@@ -53,7 +53,7 @@ pub struct PickerOutcome {
     pub close: bool,
     pub browse: bool,
     // Kural eklenecek exe'ler (Seçilenleri ekle) / Exes to add rules for (Add selected)
-    pub add: Vec<String>,
+    pub add: Vec<PickEntry>,
 }
 
 impl PickerOutcome {
@@ -101,9 +101,9 @@ impl PickerState {
         self.cursor = row;
     }
 
-    // İşaretli exe'ler liste sırasıyla / Checked exes in list order
-    pub fn checked_in_order(&self) -> Vec<String> {
-        self.entries.iter().filter(|e| self.is_checked(&e.exe)).map(|e| e.exe.clone()).collect()
+    // İşaretli uygulamalar liste sırasıyla / Checked apps in list order
+    pub fn checked_in_order(&self) -> Vec<PickEntry> {
+        self.entries.iter().filter(|e| self.is_checked(&e.exe)).cloned().collect()
     }
 
     // Arama metni değişti: imleç ve kaydırma başa döner / The search changed: cursor and scroll go back to the top
@@ -132,10 +132,12 @@ impl PickerState {
     }
 }
 
-// İşaretli her exe için bir Add komutu (Q29 ile aynı varsayılan hedef) / One Add command per checked exe (same default target as Q29)
-pub fn profile_adds(exes: &[String], target: &ProfileTarget, stamp: u128) -> Vec<UiCommand> {
-    exes.iter()
-        .enumerate()
-        .map(|(i, exe)| UiCommand::Profile(ProfileCommand::Add { id: format!("profile_{stamp}_{i}"), exe: exe.clone(), target: target.clone() }))
-        .collect()
+// İşaretli her uygulama için bir Add komutu; yol ve görünen ad kuralda saklanır (simge için)
+// One Add command per checked app; the path and display name are stored on the rule (for the icon)
+pub fn profile_adds(apps: &[PickEntry], target: &ProfileTarget, stamp: u128) -> Vec<UiCommand> {
+    let add = |(i, app): (usize, &PickEntry)| {
+        let (path, name) = (Some(app.path.clone()), Some(app.name.clone()));
+        UiCommand::Profile(ProfileCommand::Add { id: format!("profile_{stamp}_{i}"), exe: app.exe.clone(), target: target.clone(), path, name })
+    };
+    apps.iter().enumerate().map(add).collect()
 }

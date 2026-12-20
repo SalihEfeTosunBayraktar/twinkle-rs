@@ -13,10 +13,14 @@ pub mod placement;
 pub mod renderer;
 pub mod renderer_cards;
 pub mod renderer_controls;
+pub mod renderer_dropdown;
 pub mod renderer_frame;
 pub mod renderer_inputs;
 pub mod renderer_tiles;
+pub mod menu;
 pub mod resources;
+pub mod rule_icons;
+pub mod rule_icons_loader;
 pub mod scroll_focus;
 pub mod state;
 pub mod window;
@@ -43,3 +47,7 @@ mod layout_tests;
 mod presets_tests;
 #[cfg(test)]
 mod app_profiles_tests;
+#[cfg(test)]
+mod app_profiles_target_tests;
+#[cfg(test)]
+mod evidence_q31_tests;

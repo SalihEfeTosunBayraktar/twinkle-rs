@@ -2,7 +2,8 @@ use crate::ui::geometry::x_to_brightness;
 use crate::ui::settings_window::layout::{ControlRef, Hit, SwTarget};
 use crate::ui::settings_window::page::{ActionCtx, ControlKind};
 use crate::ui::settings_window::scroll_focus::ensure_visible;
-use crate::ui::settings_window::state::{Env, Frame, Outcome, SwState};
+use crate::ui::geometry::RectF;
+use crate::ui::settings_window::state::{Env, Frame, MenuRequest, Outcome, SwState};
 
 // Fare tıklaması veya Enter/Boşluk ile hedefi etkinleştirir / Activates a target from a click or Enter/Space
 pub fn activate(state: &mut SwState, frame: &Frame, env: &Env<'_>, hit: Hit) -> Outcome {
@@ -25,7 +26,13 @@ fn activate_control(state: &mut SwState, frame: &Frame, env: &Env<'_>, r: Contro
         }
         ControlKind::Slider { .. } => Outcome::default(),
         kind if !kind.is_enabled() => Outcome::default(),
-        _ => run_page_action(state, env, |page, ctx| page.activate(spec.id, option, ctx)),
+        _ => {
+            let mut out = run_page_action(state, env, |page, ctx| page.activate(spec.id, option, ctx));
+            if let (Some(menu), Some(layout)) = (out.menu.as_mut(), frame.layout.control(r)) {
+                menu.anchor = frame.layout.to_window(layout.rect, state.scroll);
+            }
+            out
+        }
     }
 }
 
@@ -38,10 +45,11 @@ pub fn run_page_action(
     let page = state.current_page();
     let mut ctx = ActionCtx {
         snapshot: env.snapshot, app: env.app, locale: env.locale, draft: &mut state.draft,
-        selection: &mut state.selection, open_picker: false, commands: Vec::new(),
+        selection: &mut state.selection, open_picker: false, menu: None, commands: Vec::new(),
     };
     f(page, &mut ctx);
-    Outcome { repaint: true, commands: ctx.commands, close: false, open_picker: ctx.open_picker }
+    let menu = ctx.menu.map(|entries| MenuRequest { anchor: RectF::from_xywh(0.0, 0.0, 0.0, 0.0), entries });
+    Outcome { repaint: true, commands: ctx.commands, open_picker: ctx.open_picker, menu, ..Default::default() }
 }
 
 // Kaydırıcı değerini işaretçi X konumundan ayarlar / Sets a slider value from the pointer X position

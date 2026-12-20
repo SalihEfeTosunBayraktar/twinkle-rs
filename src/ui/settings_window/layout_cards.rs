@@ -54,7 +54,7 @@ pub fn layout_items(cfg: &SettingsWindowConfig, left: f32, width: f32, items: &[
                 y += if idx == 0 { 0.0 } else { cfg.section_gap - cfg.card_gap };
                 ItemLayout::Section(RectF::from_xywh(left, y, width, cfg.section_height))
             }
-            PageItem::Card(card) | PageItem::Badged { card, .. } => ItemLayout::Card(layout_card(cfg, left, y, width, card)),
+            PageItem::Card(card) | PageItem::Badged { card, .. } | PageItem::AppCard { card, .. } => ItemLayout::Card(layout_card(cfg, left, y, width, card)),
             PageItem::Grid { tiles, .. } => ItemLayout::Card(layout_grid(cfg, left, y, width, tiles)),
             PageItem::Empty { .. } => empty_layout(left, y, width),
         };
@@ -91,24 +91,52 @@ pub fn layout_card(cfg: &SettingsWindowConfig, left: f32, top: f32, width: f32, 
     let total = widths.iter().sum::<f32>() + cfg.control_gap * widths.len().saturating_sub(1) as f32;
     let inline_text_w = right - total - cfg.card_pad_x - text_left;
     let wrapped = !card.controls.is_empty() && inline_text_w < cfg.card_min_text_width;
+    let rows = if wrapped { split_rows(&widths, right - text_left, cfg.control_gap) } else { std::iter::once(0..widths.len()).collect() };
+    let row_pitch = cfg.control_height + cfg.control_gap;
+    let extra_rows = rows.len().saturating_sub(1) as f32 * row_pitch;
     let (height, row_top, text_right) = if wrapped {
         let row_top = top + cfg.card_height - WRAP_ROW_OFFSET;
-        (row_top + cfg.control_height + WRAP_BOTTOM_PAD + cfg.card_pad_x * 0.5 - top, row_top, right)
+        (row_top + extra_rows + cfg.control_height + WRAP_BOTTOM_PAD + cfg.card_pad_x * 0.5 - top, row_top, right)
     } else {
         let row_top = top + (cfg.card_height - cfg.control_height) * 0.5;
         (cfg.card_height, row_top, right - total - cfg.card_pad_x)
     };
-    let mut x = if wrapped { text_left } else { right - total };
-    let controls = card.controls.iter().zip(&widths).map(|(c, w)| {
-        let rect = RectF::from_xywh(x, row_top, *w, cfg.control_height);
-        x += w + cfg.control_gap;
-        ControlLayout { id: c.id, rect, parts: control_parts(cfg, &c.kind, rect) }
-    });
-    let controls = controls.collect();
+    let controls = place_controls(cfg, card, &widths, rows, (if wrapped { text_left } else { right - total }, row_top));
     let text_mid = top + cfg.card_height * 0.5;
     let (title, desc) = text_rects(text_left, (text_right - text_left).max(0.0), text_mid, card.description.is_empty());
     let glyph = card.glyph.map(|_| RectF::from_xywh(left + cfg.card_pad_x, top, cfg.card_icon_column - 16.0, cfg.card_height));
     CardLayout { rect: RectF::from_xywh(left, top, width, height), glyph, title, desc, controls }
+}
+
+// Satırlara bölünmüş kontrolleri yerleştirir; (x, y) ilk satırın başlangıcıdır
+// Places the row-split controls; (x, y) is where the first row starts
+fn place_controls(cfg: &SettingsWindowConfig, card: &CardSpec, widths: &[f32], rows: Vec<std::ops::Range<usize>>, (x0, y0): (f32, f32)) -> Vec<ControlLayout> {
+    let mut controls = Vec::with_capacity(widths.len());
+    for (r, row) in rows.into_iter().enumerate() {
+        let mut x = x0;
+        for i in row {
+            let rect = RectF::from_xywh(x, y0 + r as f32 * (cfg.control_height + cfg.control_gap), widths[i], cfg.control_height);
+            x += widths[i] + cfg.control_gap;
+            controls.push(ControlLayout { id: card.controls[i].id, rect, parts: control_parts(cfg, &card.controls[i].kind, rect) });
+        }
+    }
+    controls
+}
+
+// Sığmayan kontrolleri alt satırlara böler (açgözlü); her satır en az bir kontrol alır
+// Splits controls that do not fit into extra rows (greedy); every row gets at least one control
+fn split_rows(widths: &[f32], available: f32, gap: f32) -> Vec<std::ops::Range<usize>> {
+    let mut rows = Vec::new();
+    let (mut start, mut used) = (0, 0.0);
+    for (i, w) in widths.iter().enumerate() {
+        if i > start && used + gap + w > available {
+            rows.push(start..i);
+            (start, used) = (i, 0.0);
+        }
+        used += if i == start { *w } else { gap + w };
+    }
+    rows.push(start..widths.len());
+    rows
 }
 
 fn text_rects(x: f32, w: f32, mid: f32, no_desc: bool) -> (RectF, RectF) {
@@ -132,6 +160,7 @@ pub fn control_width(cfg: &SettingsWindowConfig, kind: &ControlKind) -> f32 {
             cfg.button_width.max(label.chars().count() as f32 * cfg.button_char_width + cfg.button_pad)
         }
         ControlKind::IconButton { .. } => cfg.icon_button_size,
+        ControlKind::Dropdown { .. } => cfg.dropdown_width,
         ControlKind::Tile { .. } => cfg.picker_tile_size,
     }
 }

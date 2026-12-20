@@ -1,16 +1,17 @@
 use crate::config::{AppConfig, SettingsWindowStrings};
 use crate::model::{AppProfile, ProfileCommand, ProfileTarget};
 use crate::ui::settings_window::page::{
-    ActionCtx, ControlId, ControlKind, ControlSpec, PageCtx, PageItem, SettingsPage,
+    ActionCtx, CardSpec, ControlId, ControlKind, ControlSpec, PageCtx, PageItem, SettingsPage,
 };
+use crate::ui::settings_window::pages::app_profiles_target::{menu_entries, selector};
 use crate::ui::settings_window::pages::presets::card;
 use crate::ui::state::{UiCommand, UiSnapshot};
 
 const GLYPH_APP_PROFILES: &str = "\u{ECAA}";
+const GLYPH_APP: &str = "\u{E737}";
 const GLYPH_ADD: &str = "\u{E710}";
 const GLYPH_ALL_APPS: &str = "\u{E71D}";
 const GLYPH_DELETE: &str = "\u{E74D}";
-const GLYPH_TARGET: &str = "\u{E8AB}";
 const GLYPH_LEVEL: &str = "\u{E706}";
 
 const ADD_BUTTON: ControlId = ControlId(1);
@@ -67,7 +68,8 @@ impl SettingsPage for AppProfilesPage {
         } else if let Some(p) = at(SCOPE_BASE) {
             ProfileCommand::SetFullscreenOnly { id: p.id.clone(), fullscreen_only: option == 1 }
         } else if let Some(p) = at(TARGET_BASE) {
-            ProfileCommand::SetTarget { id: p.id.clone(), target: next_target(ctx, &p.target) }
+            ctx.menu = Some(menu_entries(ctx.snapshot, ctx.app, ctx.locale, p));
+            return;
         } else if let Some(p) = at(DELETE_BASE) {
             ProfileCommand::Remove(p.id.clone())
         } else {
@@ -106,10 +108,13 @@ fn rule_card(ctx: &PageCtx<'_>, idx: usize, profile: &AppProfile) -> PageItem {
         ControlSpec { id: at(SCOPE_BASE), kind: ControlKind::Segmented {
             labels: vec![s.scope_always.clone(), s.scope_fullscreen.clone()], selected: Some(usize::from(profile.fullscreen_only)),
         } },
-        ControlSpec { id: at(TARGET_BASE), kind: ControlKind::IconButton { glyph: GLYPH_TARGET, tooltip: s.target_tooltip.clone() } },
+        ControlSpec { id: at(TARGET_BASE), kind: selector(ctx.snapshot, ctx.locale, profile) },
         ControlSpec { id: at(DELETE_BASE), kind: ControlKind::IconButton { glyph: GLYPH_DELETE, tooltip: s.delete_tooltip.clone() } },
     ];
-    card(GLYPH_APP_PROFILES, &profile.exe, &summary(ctx, &profile.target), controls)
+    let summary = summary(ctx, &profile.target);
+    let description = if profile.title() == profile.exe { summary } else { s.rule_description.replace("{exe}", &profile.exe).replace("{summary}", &summary) };
+    let spec = CardSpec { glyph: Some(GLYPH_APP), title: profile.title().to_string(), description, controls };
+    PageItem::AppCard { exe: profile.exe.clone(), card: spec }
 }
 
 fn level_card(ctx: &PageCtx<'_>, idx: usize, value: u8) -> PageItem {
@@ -128,18 +133,6 @@ fn summary(ctx: &PageCtx<'_>, target: &ProfileTarget) -> String {
             s.summary_preset.replace("{name}", name)
         }
     }
-}
-
-// Hedefi sıradaki ön ayara, son ön ayardan sonra sabit parlaklığa, oradan başa döndürür
-// Cycles the target through the presets, then a fixed brightness, then back to the first preset
-fn next_target(ctx: &ActionCtx<'_>, current: &ProfileTarget) -> ProfileTarget {
-    let presets = &ctx.snapshot.settings.presets;
-    let fixed = ProfileTarget::Brightness(ctx.app.app_profiles.default_brightness);
-    let next = match current {
-        ProfileTarget::Preset(id) => presets.iter().position(|p| &p.id == id).map(|i| i + 1).unwrap_or(0),
-        ProfileTarget::Brightness(_) => 0,
-    };
-    presets.get(next).map_or(fixed, |p| ProfileTarget::Preset(p.id.clone()))
 }
 
 // Yeni kuralın hedefi: ilk ön ayar, yoksa varsayılan parlaklık / A new rule's target: the first preset, else the default brightness

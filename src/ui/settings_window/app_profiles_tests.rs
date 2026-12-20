@@ -15,7 +15,7 @@ pub(super) const SIZE: (f32, f32) = (980.0, 720.0);
 const PAGE: usize = 3;
 
 pub(super) fn rule(id: &str, exe: &str, target: ProfileTarget, fullscreen_only: bool) -> AppProfile {
-    AppProfile { id: id.into(), exe: exe.into(), target, fullscreen_only, enabled: true }
+    AppProfile { id: id.into(), exe: exe.into(), target, fullscreen_only, enabled: true, path: None, name: None }
 }
 
 pub(super) fn snapshot(rules: Vec<AppProfile>) -> UiSnapshot {
@@ -28,11 +28,11 @@ pub(super) fn state() -> SwState {
     SwState { page: PAGE, ..Default::default() }
 }
 
-fn env<'a>(bundle: &'a ConfigBundle, snap: &'a UiSnapshot) -> Env<'a> {
+pub(super) fn env<'a>(bundle: &'a ConfigBundle, snap: &'a UiSnapshot) -> Env<'a> {
     Env { snapshot: snap, app: &bundle.app, locale: bundle.locales.for_language(Language::En), size: SIZE }
 }
 
-fn click(bundle: &ConfigBundle, snap: &UiSnapshot, state: &mut SwState, r: ControlRef, option: usize) -> Outcome {
+pub(super) fn click(bundle: &ConfigBundle, snap: &UiSnapshot, state: &mut SwState, r: ControlRef, option: usize) -> Outcome {
     let env = env(bundle, snap);
     let frame = state.build_frame(&env);
     let layout = frame.layout.control(r).unwrap();
@@ -43,19 +43,19 @@ fn click(bundle: &ConfigBundle, snap: &UiSnapshot, state: &mut SwState, r: Contr
     mouse_up(state, &frame, &env, p.center_x(), p.center_y())
 }
 
-fn only(out: &Outcome) -> &ProfileCommand {
+pub(super) fn only(out: &Outcome) -> &ProfileCommand {
     match &out.commands[..] {
         [UiCommand::Profile(cmd)] => cmd,
         other => panic!("expected one profile command, got {other:?}"),
     }
 }
 
-fn ctl(item: usize, control: usize) -> ControlRef {
+pub(super) fn ctl(item: usize, control: usize) -> ControlRef {
     ControlRef { item, control }
 }
 
-fn card_text(frame: &crate::ui::settings_window::state::Frame, item: usize) -> (String, String) {
-    let PageItem::Card(c) = &frame.items[item] else { panic!("card expected at {item}") };
+pub(super) fn card_text(frame: &crate::ui::settings_window::state::Frame, item: usize) -> (String, String) {
+    let (PageItem::Card(c) | PageItem::AppCard { card: c, .. }) = &frame.items[item] else { panic!("card expected at {item}") };
     (c.title.clone(), c.description.clone())
 }
 
@@ -92,15 +92,15 @@ fn rule_cards_follow_the_add_card_unchanged() {
 }
 
 #[test]
-fn rule_controls_toggle_scope_cycle_target_and_delete() {
+fn rule_controls_toggle_scope_open_the_target_menu_and_delete() {
     let bundle = ConfigBundle::load_embedded().unwrap();
     let snap = snapshot(vec![rule("r", "vlc.exe", ProfileTarget::Preset("p2".into()), false)]);
     let mut s = state();
     let card = 3;
     assert_eq!(only(&click(&bundle, &snap, &mut s, ctl(card, 0), 0)), &ProfileCommand::SetEnabled { id: "r".into(), enabled: false });
     assert_eq!(only(&click(&bundle, &snap, &mut s, ctl(card, 1), 1)), &ProfileCommand::SetFullscreenOnly { id: "r".into(), fullscreen_only: true });
-    let next = ProfileTarget::Brightness(bundle.app.app_profiles.default_brightness);
-    assert_eq!(only(&click(&bundle, &snap, &mut s, ctl(card, 2), 0)), &ProfileCommand::SetTarget { id: "r".into(), target: next }, "after the last preset comes a fixed brightness");
+    let menu = click(&bundle, &snap, &mut s, ctl(card, 2), 0);
+    assert!(menu.commands.is_empty() && menu.menu.is_some(), "the selector opens a menu instead of cycling");
     assert_eq!(only(&click(&bundle, &snap, &mut s, ctl(card, 3), 0)), &ProfileCommand::Remove("r".into()));
 }
 
@@ -122,12 +122,12 @@ fn brightness_rules_get_a_slider_card_that_sets_the_level() {
 fn rule_cards_fit_inside_the_content_column_at_minimum_size() {
     let bundle = ConfigBundle::load_embedded().unwrap();
     let cfg = &bundle.app.settings_window;
-    let snap = snapshot(vec![rule("r", "a-rather-long-name.exe", ProfileTarget::Brightness(30), true)]);
+    let snap = snapshot(vec![rule("r", "a-rather-long-name.exe", ProfileTarget::Preset("p1".into()), true), rule("s", "b.exe", ProfileTarget::Brightness(30), true)]);
     let env = Env { snapshot: &snap, app: &bundle.app, locale: bundle.locales.for_language(Language::En), size: (cfg.min_width, cfg.min_height) };
     let frame = state().build_frame(&env);
     for item in &frame.layout.items {
         if let ItemLayout::Card(c) = item {
-            assert!(c.controls.iter().all(|k| k.rect.right <= c.rect.right && k.rect.left >= c.rect.left));
+            assert!(c.controls.iter().all(|k| k.rect.right <= c.rect.right && k.rect.left >= c.rect.left && k.rect.bottom <= c.rect.bottom));
         }
     }
 }

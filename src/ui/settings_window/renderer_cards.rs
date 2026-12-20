@@ -1,4 +1,6 @@
-use crate::ui::d2d_helpers::{draw_rounded_rect, draw_text, fill_rounded_rect};
+use windows::Win32::Graphics::Direct2D::{ID2D1Bitmap, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR};
+
+use crate::ui::d2d_helpers::{draw_rounded_rect, draw_text, fill_rounded_rect, to_d2d_rect};
 use crate::ui::geometry::RectF;
 use crate::ui::icons::draw_glyph;
 use crate::ui::settings_window::layout::{CardLayout, ControlRef, ItemLayout, SwTarget};
@@ -6,6 +8,7 @@ use crate::ui::settings_window::page::{CardSpec, ControlKind, PageItem};
 use crate::ui::settings_window::renderer_controls::{
     draw_button, draw_icon_button, draw_segmented, draw_slider, draw_toggle, ControlState,
 };
+use crate::ui::settings_window::renderer_dropdown::draw_dropdown;
 use crate::ui::settings_window::renderer_frame::{draw_focus_if, SwRenderCtx};
 use crate::ui::settings_window::renderer_inputs::draw_text_input;
 use crate::ui::settings_window::renderer_tiles::{draw_badge, draw_grid};
@@ -23,9 +26,14 @@ pub(crate) fn draw_items(ctx: &SwRenderCtx<'_>) {
                 let r = RectF { top: r.top + SECTION_TEXT_DROP, bottom: r.bottom + SECTION_TEXT_DROP, ..*r };
                 draw_text(ctx.rt, text, &f.section, r, &b.text_pri);
             }
-            (PageItem::Card(spec), ItemLayout::Card(card)) => draw_card(ctx, idx, spec, card),
+            (PageItem::Card(spec), ItemLayout::Card(card)) => draw_card(ctx, idx, spec, card, false),
+            (PageItem::AppCard { exe, card: spec }, ItemLayout::Card(card)) => {
+                let bitmap = ctx.icons.bitmap(ctx.rt, exe);
+                draw_card(ctx, idx, spec, card, bitmap.is_some());
+                bitmap.zip(card.glyph).into_iter().for_each(|(bmp, rect)| draw_app_icon(ctx, rect, &bmp));
+            }
             (PageItem::Badged { icon, color, card: spec }, ItemLayout::Card(card)) => {
-                draw_card(ctx, idx, spec, card);
+                draw_card(ctx, idx, spec, card, false);
                 card.glyph.into_iter().for_each(|rect| draw_badge(ctx, rect, icon, color));
             }
             (PageItem::Grid { title, tiles }, ItemLayout::Card(card)) => draw_grid(ctx, idx, title, tiles, card),
@@ -39,12 +47,20 @@ pub(crate) fn draw_items(ctx: &SwRenderCtx<'_>) {
     }
 }
 
-fn draw_card(ctx: &SwRenderCtx<'_>, item: usize, spec: &CardSpec, card: &CardLayout) {
+// Uygulamanın gerçek simgesi, glif sütununda ortalı / The app's real icon, centered in the glyph column
+fn draw_app_icon(ctx: &SwRenderCtx<'_>, rect: RectF, bitmap: &ID2D1Bitmap) {
+    let side = ctx.app_icon_size;
+    let at = RectF::from_xywh(rect.center_x() - side * 0.5, rect.center_y() - side * 0.5, side, side);
+    // SAFETY: Live bitmap created on this render target.
+    unsafe { ctx.rt.DrawBitmap(bitmap, Some(&to_d2d_rect(at)), 1.0, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, None) };
+}
+
+fn draw_card(ctx: &SwRenderCtx<'_>, item: usize, spec: &CardSpec, card: &CardLayout, own_icon: bool) {
     let (b, f, radius) = (ctx.brushes, ctx.formats, ctx.cfg.corner_radius);
     fill_rounded_rect(ctx.rt, card.rect, radius, &b.card);
     let edge = RectF::from_xywh(card.rect.left + 0.5, card.rect.top + 0.5, card.rect.width() - 1.0, card.rect.height() - 1.0);
     draw_rounded_rect(ctx.rt, edge, radius, 1.0, &b.card_border);
-    if let (Some(glyph), Some(rect)) = (spec.glyph, card.glyph) {
+    if let (Some(glyph), Some(rect), false) = (spec.glyph, card.glyph, own_icon) {
         draw_glyph(ctx.rt, &f.card_icon, rect, glyph, &b.text_pri);
     }
     draw_text(ctx.rt, &spec.title, &f.body, card.title, &b.text_pri);
@@ -64,6 +80,7 @@ fn draw_card(ctx: &SwRenderCtx<'_>, item: usize, spec: &CardSpec, card: &CardLay
             ControlKind::TextInput { field, text, invalid } => draw_text_input(ctx, c_layout.rect, *field, text, *invalid, st),
             ControlKind::Button { label, enabled } => draw_button(ctx, c_layout.rect, label, *enabled, st),
             ControlKind::IconButton { glyph, .. } => draw_icon_button(ctx, c_layout.rect, glyph, st),
+            ControlKind::Dropdown { visual, label } => draw_dropdown(ctx, c_layout.rect, visual, label, st),
             ControlKind::Tile { .. } => {}
         }
         let ring = match c_spec.kind {

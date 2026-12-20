@@ -15,6 +15,7 @@ use crate::model::AppError;
 use crate::ui::renderer::RenderOutcome;
 use crate::ui::settings_window::renderer_frame::{draw_settings_frame, SwRenderCtx};
 use crate::ui::settings_window::resources::{SwBrushes, SwFormats};
+use crate::ui::settings_window::rule_icons::RuleIcons;
 use crate::ui::settings_window::state::{Frame, SwState};
 
 // Bir kare için tema girdileri / Theme inputs for one frame
@@ -25,6 +26,8 @@ pub struct SwTheme<'a> {
     pub cfg: &'a SettingsWindowConfig,
     pub presets: &'a PresetsTheme,
     pub dark: bool,
+    pub icons: &'a RuleIcons,
+    pub app_icon_size: f32,
 }
 
 // Ayarlar penceresi HWND hedefi; Mica açıkken saydam (premultiplied) çizer
@@ -70,7 +73,7 @@ impl SwRenderer {
         self.render_with(hwnd, (theme.palette, theme.surfaces), |rt, dwrite, formats, brushes| {
             let ctx = SwRenderCtx {
                 rt, dwrite, frame, state, cfg: theme.cfg, locale: theme.locale, formats, brushes, opaque,
-                presets: theme.presets, dark: theme.dark,
+                presets: theme.presets, dark: theme.dark, icons: theme.icons, app_icon_size: theme.app_icon_size,
             };
             draw_settings_frame(&ctx);
         })

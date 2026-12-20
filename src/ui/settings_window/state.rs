@@ -44,6 +44,15 @@ pub struct Outcome {
     pub close: bool,
     // Uygulama seçici penceresi açılsın / Open the app picker window
     pub open_picker: bool,
+    // Açılacak menü (denetimin pencere koordinatındaki dikdörtgeni ve satırlar) / The menu to open (control rect in window space and rows)
+    pub menu: Option<MenuRequest>,
+}
+
+// Açılır menü isteği / A request to open a drop-down menu
+#[derive(Debug)]
+pub struct MenuRequest {
+    pub anchor: crate::ui::geometry::RectF,
+    pub entries: Vec<crate::ui::settings_window::page::MenuEntry>,
 }
 
 impl Outcome {
@@ -96,7 +105,7 @@ impl SwState {
 impl Frame {
     pub fn spec(&self, r: ControlRef) -> Option<&ControlSpec> {
         match self.items.get(r.item)? {
-            PageItem::Card(card) | PageItem::Badged { card, .. } => card.controls.get(r.control),
+            PageItem::Card(card) | PageItem::Badged { card, .. } | PageItem::AppCard { card, .. } => card.controls.get(r.control),
             PageItem::Grid { tiles, .. } => tiles.get(r.control),
             _ => None,
         }

@@ -22,6 +22,19 @@ pub struct AppProfile {
     pub fullscreen_only: bool,
     #[serde(default = "default_enabled")]
     pub enabled: bool,
+    // Uygulamanın tam exe yolu (simge için); eski kurallarda yok / Full exe path (for the icon); absent on old rules
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    // Kartta gösterilen ad; yoksa exe adı / Display name shown on the card; the exe name when absent
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
+impl AppProfile {
+    // Kartın başlığı: ad varsa o, yoksa exe / The card title: the name when known, else the exe
+    pub fn title(&self) -> &str {
+        self.name.as_deref().filter(|n| !n.trim().is_empty()).unwrap_or(&self.exe)
+    }
 }
 
 fn default_enabled() -> bool {
@@ -30,11 +43,14 @@ fn default_enabled() -> bool {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProfileCommand {
-    Add { id: String, exe: String, target: ProfileTarget },
+    Add { id: String, exe: String, target: ProfileTarget, path: Option<String>, name: Option<String> },
     Remove(String),
     SetEnabled { id: String, enabled: bool },
     SetFullscreenOnly { id: String, fullscreen_only: bool },
     SetTarget { id: String, target: ProfileTarget },
+    // Eksik yol/adı doldurur (eski kuralların simgesi için); yalnız Some olanlar yazılır
+    // Fills in a missing path/name (for old rules' icons); only the Some fields are written
+    SetInfo { id: String, path: Option<String>, name: Option<String> },
 }
 
 // Kullanıcının yazdığı adı dosya adına çevirir: yol atılır, küçük harf, uzantı yoksa ".exe" eklenir
@@ -97,16 +113,21 @@ pub fn profile_targets(target: &ProfileTarget, presets: &[Preset], monitors: &[M
 // Edits the rule list for a command; going over the limit or an empty name is ignored
 pub fn edit_profiles(list: &mut Vec<AppProfile>, cmd: &ProfileCommand, max: usize) {
     match cmd {
-        ProfileCommand::Add { id, exe, target } => {
+        ProfileCommand::Add { id, exe, target, path, name } => {
             let exe = normalize_exe(exe);
             if !exe.is_empty() && list.len() < max {
-                list.push(AppProfile { id: id.clone(), exe, target: target.clone(), fullscreen_only: false, enabled: true });
+                let (path, name) = (path.clone(), name.clone());
+                list.push(AppProfile { id: id.clone(), exe, target: target.clone(), fullscreen_only: false, enabled: true, path, name });
             }
         }
         ProfileCommand::Remove(id) => list.retain(|p| &p.id != id),
         ProfileCommand::SetEnabled { id, enabled } => each(list, id, |p| p.enabled = *enabled),
         ProfileCommand::SetFullscreenOnly { id, fullscreen_only } => each(list, id, |p| p.fullscreen_only = *fullscreen_only),
         ProfileCommand::SetTarget { id, target } => each(list, id, |p| p.target = target.clone()),
+        ProfileCommand::SetInfo { id, path, name } => each(list, id, |p| {
+            p.path = path.clone().or(p.path.take());
+            p.name = name.clone().or(p.name.take());
+        }),
     }
 }
 

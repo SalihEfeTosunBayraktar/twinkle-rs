@@ -17,6 +17,23 @@ pub enum ControlKind {
     IconButton { glyph: &'static str, tooltip: String },
     // Seçici karosu (simge veya renk örneği); seçili olan vurgulanır / Picker tile (icon or color swatch); the selected one is highlighted
     Tile { visual: TileVisual, selected: bool },
+    // Açılır seçici düğmesi: mevcut seçimi gösterir, tıklanınca menü açar / Drop-down button: shows the current choice, opens a menu on click
+    Dropdown { visual: DropdownVisual, label: String },
+}
+
+// Açılır düğmenin solundaki görsel: katalog glifi veya ön ayar simgesi + rengi / Visual on the left of a drop-down: a catalog glyph or a preset icon + color
+#[derive(Debug, Clone, PartialEq)]
+pub enum DropdownVisual {
+    Glyph(&'static str),
+    Preset { icon: String, color: String },
+}
+
+// Açılır menünün bir satırı; seçilince komut işçiye gider / One drop-down menu row; the command goes to the worker when picked
+#[derive(Debug, Clone)]
+pub struct MenuEntry {
+    pub label: String,
+    pub checked: bool,
+    pub command: UiCommand,
 }
 
 // Seçici karosunun içeriği: katalog simgesi veya renk anahtarı / What a picker tile shows: a catalog icon or a color key
@@ -52,6 +69,8 @@ pub enum PageItem {
     // Solda özel (vektör) simge çizilen kart; kartın glyph'i yer ayırmak için Some("") olmalı
     // Card with a custom vector icon on the left; the card's glyph must be Some("") to reserve the column
     Badged { icon: String, color: String, card: CardSpec },
+    // Solda uygulamanın gerçek simgesi çizilen kart (exe anahtarıyla); simge yoksa kartın glifi / Card with the app's real icon on the left (by exe key); the card glyph when there is none
+    AppCard { exe: String, card: CardSpec },
 }
 
 // Sayfa içeriği üretmek için salt okunur bağlam / Read-only context for building page items
@@ -74,6 +93,8 @@ pub struct ActionCtx<'a> {
     pub selection: &'a mut Option<String>,
     // Sayfa uygulama seçici penceresini açmak ister / The page asks to open the app picker window
     pub open_picker: bool,
+    // Sayfa denetimin altında açılır menü ister / The page asks for a drop-down menu under the control
+    pub menu: Option<Vec<MenuEntry>>,
     pub commands: Vec<UiCommand>,
 }
 

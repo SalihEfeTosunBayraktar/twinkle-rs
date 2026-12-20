@@ -10,16 +10,18 @@ pub struct AppProfilesConfig {
     pub ramp_ms: u64,
     // Yeni kuralın ön ayar yokken varsayılan parlaklığı (%) / Default brightness (%) of a new rule when there is no preset
     pub default_brightness: u8,
+    // Kural kartındaki uygulama simgesi (DIP) / App icon on a rule card (DIPs)
+    pub icon_size: f32,
 }
 
 impl Default for AppProfilesConfig {
     fn default() -> Self {
-        Self { max_profiles: 24, ramp_ms: 400, default_brightness: 30 }
+        Self { max_profiles: 24, ramp_ms: 400, default_brightness: 30, icon_size: 24.0 }
     }
 }
 
 impl AppProfilesConfig {
     pub fn is_valid(&self) -> bool {
-        self.max_profiles > 0 && self.default_brightness <= 100
+        self.max_profiles > 0 && self.default_brightness <= 100 && self.icon_size > 0.0
     }
 }

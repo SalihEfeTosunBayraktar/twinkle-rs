@@ -13,6 +13,7 @@ use crate::ui::settings_window::page::ControlKind;
 use crate::ui::settings_window::pages::registry;
 use crate::ui::settings_window::renderer_cards::draw_items;
 use crate::ui::settings_window::resources::{SwBrushes, SwFormats};
+use crate::ui::settings_window::rule_icons::RuleIcons;
 use crate::ui::settings_window::state::{Frame, SwState};
 
 // Gezinme ve kaydırma çubuğu ölçüleri (DIP) / Navigation and scrollbar metrics in DIPs
@@ -42,6 +43,9 @@ pub struct SwRenderCtx<'a> {
     // Ön ayar renk tonları ve tema (koyu mu) / Preset color tones and whether the theme is dark
     pub presets: &'a PresetsTheme,
     pub dark: bool,
+    // Kural kartlarının uygulama simgeleri ve boyutu (DIP) / App icons of the rule cards and their size in DIPs
+    pub icons: &'a RuleIcons,
+    pub app_icon_size: f32,
 }
 
 pub fn draw_settings_frame(ctx: &SwRenderCtx<'_>) {

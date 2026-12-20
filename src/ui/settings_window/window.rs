@@ -12,12 +12,14 @@ use crate::model::{AppError, Language};
 use crate::ui::renderer::RenderOutcome;
 use crate::ui::settings_window::placement::{initial_bounds, read_bounds};
 use crate::ui::settings_window::renderer::{SwRenderer, SwTheme};
+use crate::ui::settings_window::rule_icons::RuleIcons;
+use crate::ui::settings_window::rule_icons_loader::RuleIconLoader;
 use crate::ui::settings_window::state::{Env, Outcome, SwState};
 use crate::ui::settings_window::window_create::{apply_mica, create_settings_hwnd};
 use crate::ui::settings_window::window_proc::settings_wnd_proc;
 use crate::ui::state::{UiCommand, UiSnapshot};
 use crate::ui::theme_resolver::{read_windows_apps_light_theme, resolve_theme};
-use crate::ui::window_win32::{apply_dwm_dark_mode, px_to_dip, to_wide_null, window_dpi};
+use crate::ui::window_win32::{apply_dwm_dark_mode, dip_to_px, px_to_dip, to_wide_null, window_dpi};
 use crate::ui::worker::WorkerClient;
 
 // Panel penceresi -> ayarlar: durum değişti / Flyout -> settings: state changed
@@ -36,6 +38,9 @@ pub struct SettingsWindowApp {
     pub size_px: (u32, u32),
     // Açık "Uygulama ekle" seçicisi (tek örnek) / The open "Add app" picker (single instance)
     pub picker: Option<HWND>,
+    // Kural kartlarının uygulama simgeleri ve arka plan yükleyicisi / App icons of the rule cards and their background loader
+    pub rule_icons: RuleIcons,
+    rule_loader: RuleIconLoader,
     dark: Option<bool>,
     language: Option<Language>,
 }
@@ -65,7 +70,7 @@ fn create(owner: HWND, config: &ConfigBundle, worker: WorkerClient) -> Result<HW
     let renderer = SwRenderer::new(&config.theme, mica)?;
     let mut app = SettingsWindowApp {
         hwnd, owner, config: config.clone(), worker, renderer, state: SwState::default(),
-        apps_light: read_windows_apps_light_theme(), size_px: (1, 1), picker: None, dark: None, language: Some(snap.settings.language),
+        apps_light: read_windows_apps_light_theme(), size_px: (1, 1), picker: None, rule_icons: RuleIcons::default(), rule_loader: RuleIconLoader::default(), dark: None, language: Some(snap.settings.language),
     };
     app.sync_theme(&snap);
     app.on_resized();
@@ -130,8 +135,12 @@ impl SettingsWindowApp {
         let env = Env { snapshot: &snap, app: &self.config.app, locale, size: self.dip_size() };
         let frame = self.state.build_frame(&env);
         self.state.sanitize(&frame);
+        let icon_size = self.config.app.app_profiles.icon_size;
+        let icon_px = dip_to_px(icon_size, window_dpi(self.hwnd)) as u32;
+        self.rule_loader.request(self.hwnd, &snap.settings.app_profiles, icon_px);
         let sw_theme = SwTheme {
             palette, surfaces, locale, cfg: &self.config.app.settings_window, presets: &theme.presets, dark: resolved.is_dark(),
+            icons: &self.rule_icons, app_icon_size: icon_size,
         };
         match self.renderer.render(self.hwnd, &frame, &self.state, &sw_theme) {
             Ok(RenderOutcome::Done) => false,
@@ -139,6 +148,18 @@ impl SettingsWindowApp {
             Err(err) => {
                 warn!(error = %err, "settings window paint failed");
                 false
+            }
+        }
+    }
+
+    // Arka plandan gelen simgeleri alır; öğrenilen yol/adı kurala yazar / Takes icons from the background; saves a learned path/name onto the rule
+    pub fn on_rule_icons(&mut self) {
+        for loaded in self.rule_loader.drain() {
+            if let Some(pixels) = loaded.pixels {
+                self.rule_icons.insert(&loaded.exe, pixels);
+            }
+            if let Some(save) = loaded.save {
+                self.worker.send(UiCommand::Profile(save));
             }
         }
     }

@@ -18,7 +18,7 @@ fn setup(profiles: Vec<AppProfile>) -> BrightnessCoordinator {
 }
 
 fn rule(id: &str, exe: &str, level: u8, fullscreen_only: bool) -> AppProfile {
-    AppProfile { id: id.into(), exe: exe.into(), target: ProfileTarget::Brightness(level), fullscreen_only, enabled: true }
+    AppProfile { id: id.into(), exe: exe.into(), target: ProfileTarget::Brightness(level), fullscreen_only, enabled: true, path: None, name: None }
 }
 
 fn levels(c: &BrightnessCoordinator) -> Vec<u8> {
