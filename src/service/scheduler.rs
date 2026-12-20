@@ -38,13 +38,14 @@ pub struct TimeOfDayScheduler {
     location: Option<GeoPoint>,
 }
 
-// Uygulanmış dilimin kimliği: kural, dakika ve dilimin başladığı yerel tarih
-// Identity of an applied slot: entry id, minute, and the local date the slot started
+// Uygulanmış dilimin kimliği: kural, dakika, dilimin başladığı yerel tarih ve parlaklık; düzenleme yalnız bunlardan birini değiştirirse yeniden uygulanır
+// Identity of an applied slot: entry id, minute, local start date and level; an edit re-applies only when one of them changes
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct AppliedSlot {
     id: String,
     minute: u16,
     date: NaiveDate,
+    brightness: u8,
 }
 
 impl TimeOfDayScheduler {
@@ -56,13 +57,10 @@ impl TimeOfDayScheduler {
         }
     }
 
-    // Konum değişince güneş saatleri değişir; dilim yeniden değerlendirilsin diye geçmiş temizlenir
-    // A changed location moves sun times, so the transition memory is cleared to re-evaluate the slot
+    // Konum güneş saatlerini değiştirir; dilim dakikası değişirse evaluate onu yeni dilim olarak görür
+    // A location moves sun times; when the slot minute changes, evaluate sees it as a new slot
     pub fn set_location(&mut self, location: Option<GeoPoint>) {
-        if self.location != location {
-            self.location = location;
-            self.last_applied = None;
-        }
+        self.location = location;
     }
 
     // Aktif dilimin başlangıcından bu yana geçen süre (dakika duyarlığı); geçişin kalan süresini hesaplamak içindir
@@ -75,8 +73,8 @@ impl TimeOfDayScheduler {
         Some(StdDuration::from_secs(u64::from(age) * SECONDS_PER_MINUTE))
     }
 
-    // Kullanıcı takvimi düzenlediğinde aktif kuralın yeniden uygulanmasını sağlar
-    // Clears transition memory so edited schedules take effect on next evaluation
+    // Geçmişi temizler; etkin dilim aynı olsa da yeniden uygulanır (ana anahtar açılınca)
+    // Clears transition memory so even an unchanged slot is re-applied (master switch turned on)
     pub fn reset(&mut self) {
         self.last_applied = None;
     }
@@ -110,7 +108,7 @@ impl TimeOfDayScheduler {
         } else {
             today
         };
-        Some((active, AppliedSlot { id: active.id.clone(), minute: slot_minute, date }))
+        Some((active, AppliedSlot { id: active.id.clone(), minute: slot_minute, date, brightness: active.brightness.value() }))
     }
 }
 

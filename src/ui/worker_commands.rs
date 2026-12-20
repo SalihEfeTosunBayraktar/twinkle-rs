@@ -23,24 +23,24 @@ pub fn execute_command(
         UiCommand::SetLanguage(lang) => update_settings(coordinator, |s| s.language = lang),
         UiCommand::AddSchedule(entry) => {
             let max = coordinator.config().ui.max_schedules;
-            mutate_schedules(coordinator, scheduler, |list| {
+            mutate_schedules(coordinator, |list| {
                 if list.len() < max {
                     list.push(entry);
                 }
             })
         }
-        UiCommand::UpdateSchedule(entry) => mutate_schedules(coordinator, scheduler, |list| {
+        UiCommand::UpdateSchedule(entry) => mutate_schedules(coordinator, |list| {
             if let Some(slot) = list.iter_mut().find(|s| s.id == entry.id) {
                 *slot = entry;
             }
         }),
-        UiCommand::ToggleSchedule(id) => mutate_schedules(coordinator, scheduler, |list| {
+        UiCommand::ToggleSchedule(id) => mutate_schedules(coordinator, |list| {
             if let Some(item) = list.iter_mut().find(|s| s.id == id) {
                 item.enabled = !item.enabled;
             }
         }),
         UiCommand::RemoveSchedule(id) => {
-            mutate_schedules(coordinator, scheduler, |list| list.retain(|s| s.id != id))
+            mutate_schedules(coordinator, |list| list.retain(|s| s.id != id))
         }
         UiCommand::SaveSettingsWindowBounds(bounds) => {
             update_settings(coordinator, |s| s.settings_window = Some(bounds))
@@ -64,12 +64,11 @@ fn update_settings(
 
 fn mutate_schedules(
     coordinator: &mut BrightnessCoordinator,
-    scheduler: &mut TimeOfDayScheduler,
     f: impl FnOnce(&mut Vec<crate::model::ScheduleEntry>),
 ) -> Result<(), AppError> {
-    update_settings(coordinator, |s| f(&mut s.schedules))?;
-    scheduler.reset();
-    Ok(())
+    // Geçmiş silinmez: etkin dilimi değiştirmeyen düzenleme elle/ön ayar parlaklığını ezmemeli
+    // Memory is kept: an edit that leaves the active slot unchanged must not overwrite manual/preset brightness
+    update_settings(coordinator, |s| f(&mut s.schedules))
 }
 
 fn step_monitor(

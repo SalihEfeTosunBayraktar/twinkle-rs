@@ -27,9 +27,10 @@ impl SettingChange {
         std::mem::discriminant(self) == std::mem::discriminant(newer)
     }
 
-    // Konum veya süre değişince zamanlayıcı dilimi yeniden değerlendirir / A location or ramp change re-evaluates the slot
+    // Yalnız ana anahtar geçmişi siler; konum/süre değişimi elle parlaklığı ezmez (dilim değişirse evaluate zaten uygular)
+    // Only the master switch clears the memory; a location/ramp change never overwrites manual brightness (a moved slot still applies)
     fn resets_scheduler(&self) -> bool {
-        matches!(self, SettingChange::Location(_) | SettingChange::RampMinutes(_) | SettingChange::TimeBased(_))
+        matches!(self, SettingChange::TimeBased(_))
     }
 }
 

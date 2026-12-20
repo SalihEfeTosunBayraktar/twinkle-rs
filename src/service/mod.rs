@@ -33,6 +33,8 @@ mod scheduler_ramp_tests;
 #[cfg(test)]
 mod scheduler_master_tests;
 #[cfg(test)]
+mod scheduler_manual_tests;
+#[cfg(test)]
 mod scheduler_tests;
 #[cfg(test)]
 mod solar_tests;
