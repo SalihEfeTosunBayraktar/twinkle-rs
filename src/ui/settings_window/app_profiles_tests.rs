@@ -87,7 +87,7 @@ fn plus_asks_the_window_to_open_the_picker_unless_the_rule_limit_is_reached() {
 fn rule_cards_follow_the_add_card_unchanged() {
     let bundle = ConfigBundle::load_embedded().unwrap();
     let frame = state().build_frame(&env(&bundle, &snapshot(vec![rule("r", "vlc.exe", ProfileTarget::Preset("p1".into()), false)])));
-    assert!(matches!(&frame.items[2], PageItem::Section(_)));
+    assert!(matches!(&frame.items[2], PageItem::Collapsible { .. }));
     assert_eq!(card_text(&frame, 3).0, "vlc.exe");
 }
 

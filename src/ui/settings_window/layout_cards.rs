@@ -56,12 +56,22 @@ pub fn layout_items(cfg: &SettingsWindowConfig, left: f32, width: f32, items: &[
             }
             PageItem::Card(card) | PageItem::Badged { card, .. } | PageItem::AppCard { card, .. } => ItemLayout::Card(layout_card(cfg, left, y, width, card)),
             PageItem::Grid { tiles, collapsed, .. } => ItemLayout::Card(layout_grid(cfg, left, y, width, (tiles, *collapsed))),
+            PageItem::Collapsible { toggle, .. } => {
+                y += if idx == 0 { 0.0 } else { cfg.section_gap - cfg.card_gap };
+                ItemLayout::Card(header_layout(RectF::from_xywh(left, y, width, cfg.section_height), toggle.id))
+            }
             PageItem::Empty { .. } => empty_layout(left, y, width),
         };
         y = item_bottom(&layout, cfg) + cfg.card_gap;
         out.push(layout);
     }
     (out, (y - cfg.card_gap).max(0.0) + cfg.content_bottom_pad)
+}
+
+// Başlık satırı tek bir tıklanabilir kontroldür / The header row is one clickable control
+fn header_layout(rect: RectF, id: ControlId) -> CardLayout {
+    let empty = RectF::from_xywh(rect.left, rect.bottom, rect.width(), 0.0);
+    CardLayout { rect, glyph: None, title: rect, desc: empty, controls: vec![ControlLayout { id, rect, parts: vec![rect] }] }
 }
 
 fn item_bottom(layout: &ItemLayout, cfg: &SettingsWindowConfig) -> f32 {

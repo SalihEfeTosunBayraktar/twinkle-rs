@@ -72,6 +72,9 @@ pub enum PageItem {
     Badged { icon: String, color: String, card: CardSpec },
     // Solda uygulamanın gerçek simgesi çizilen kart (exe anahtarıyla); simge yoksa kartın glifi / Card with the app's real icon on the left (by exe key); the card glyph when there is none
     AppCard { exe: String, card: CardSpec },
+    // Daraltılabilir bölüm başlığı: tüm satır tıklanır, sağda ok; durum oturum boyunca `key` ile tutulur
+    // Collapsible section header: the whole row is clickable with a chevron on the right; state is kept per session under `key`
+    Collapsible { key: String, title: String, expanded: bool, toggle: ControlSpec },
 }
 
 // Sayfa içeriği üretmek için salt okunur bağlam / Read-only context for building page items

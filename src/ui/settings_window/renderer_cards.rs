@@ -15,6 +15,8 @@ use crate::ui::settings_window::renderer_tiles::{draw_badge, draw_grid};
 
 // Bölüm başlığı metni satırın altına yakın durur / Section header text sits near the bottom of its row
 const SECTION_TEXT_DROP: f32 = 4.0;
+const GLYPH_CHEVRON_UP: &str = "\u{E70E}";
+const GLYPH_CHEVRON_DOWN: &str = "\u{E70D}";
 
 // İçerik öğelerini içerik koordinatlarında çizer (dönüşüm çağıran tarafından ayarlanır)
 // Draws content items in content coordinates (the caller sets the scroll transform)
@@ -37,6 +39,7 @@ pub(crate) fn draw_items(ctx: &SwRenderCtx<'_>) {
                 card.glyph.into_iter().for_each(|rect| draw_badge(ctx, rect, icon, color));
             }
             (PageItem::Grid { title, tiles, collapsed }, ItemLayout::Card(card)) => draw_grid(ctx, idx, (title, tiles, *collapsed), card),
+            (PageItem::Collapsible { title, expanded, .. }, ItemLayout::Card(card)) => draw_header(ctx, idx, (title, *expanded), card),
             (PageItem::Empty { glyph, title, description }, ItemLayout::Empty { icon, title: t, desc }) => {
                 draw_glyph(ctx.rt, &f.empty_icon, *icon, glyph, &b.text_sec);
                 draw_text(ctx.rt, title, &f.empty_title, *t, &b.text_pri);
@@ -45,6 +48,23 @@ pub(crate) fn draw_items(ctx: &SwRenderCtx<'_>) {
             _ => {}
         }
     }
+}
+
+// Daraltılabilir başlık: metin solda, ok sağda; üzerine gelince hafif vurgu
+// Collapsible header: text on the left, chevron on the right, a subtle fill on hover
+fn draw_header(ctx: &SwRenderCtx<'_>, item: usize, (title, expanded): (&str, bool), card: &CardLayout) {
+    let (b, f) = (ctx.brushes, ctx.formats);
+    let target = SwTarget::Control(ControlRef { item, control: 0 });
+    if ctx.state.hovered.is_some_and(|h| h.target == target) {
+        fill_rounded_rect(ctx.rt, card.rect, ctx.cfg.corner_radius, &b.control_hover);
+    }
+    let text = RectF { top: card.rect.top + SECTION_TEXT_DROP, bottom: card.rect.bottom + SECTION_TEXT_DROP, ..card.rect };
+    draw_text(ctx.rt, title, &f.section, text, &b.text_pri);
+    let side = card.rect.height();
+    let chevron = RectF::from_xywh(card.rect.right - side - ctx.cfg.card_pad_x, card.rect.top, side, side);
+    let glyph = if expanded { GLYPH_CHEVRON_UP } else { GLYPH_CHEVRON_DOWN };
+    draw_glyph(ctx.rt, &f.control_icon, chevron, glyph, &b.text_sec);
+    draw_focus_if(ctx, card.controls.first().map_or(card.rect, |c| c.rect), target);
 }
 
 // Uygulamanın gerçek simgesi, glif sütununda ortalı / The app's real icon, centered in the glyph column

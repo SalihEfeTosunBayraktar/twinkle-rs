@@ -107,6 +107,7 @@ impl Frame {
         match self.items.get(r.item)? {
             PageItem::Card(card) | PageItem::Badged { card, .. } | PageItem::AppCard { card, .. } => card.controls.get(r.control),
             PageItem::Grid { tiles, .. } => tiles.get(r.control),
+            PageItem::Collapsible { toggle, .. } => (r.control == 0).then_some(toggle),
             _ => None,
         }
     }

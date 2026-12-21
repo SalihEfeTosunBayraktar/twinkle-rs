@@ -131,9 +131,9 @@ fn focus_order_is_nav_then_controls_and_wraps_both_ways() {
     let order = focus_order(&f.layout);
     let n = registry().len();
     assert_eq!(order[..n], (0..n).map(SwTarget::Nav).collect::<Vec<_>>()[..]);
-    // Ana anahtar 1, enlem 1, boylam 1, konum 2, geçiş kaydırıcısı 1, tetikleyici 1, yeni giriş 3, giriş kartı 3 denetim
-    // Master 1, latitude 1, longitude 1, location 2, ramp slider 1, trigger 1, new entry 3, entry card 3 controls
-    assert_eq!(order.len(), n + 1 + 1 + 1 + 2 + 1 + 1 + 3 + 3);
+    // Ana anahtar 1, enlem 1, boylam 1, konum 2, geçiş kaydırıcısı 1, giriş başlığı 1, tetikleyici 1, yeni giriş 3, giriş kartı 3 denetim
+    // Master 1, latitude 1, longitude 1, location 2, ramp slider 1, entries header 1, trigger 1, new entry 3, entry card 3 controls
+    assert_eq!(order.len(), n + 1 + 1 + 1 + 2 + 1 + 1 + 1 + 3 + 3);
     assert_eq!(order[n], SwTarget::Control(ControlRef { item: 0, control: 0 }));
     assert_eq!(step_focus(&order, None, true), Some(order[0]));
     assert_eq!(step_focus(&order, Some(order[order.len() - 1]), true), Some(order[0]));

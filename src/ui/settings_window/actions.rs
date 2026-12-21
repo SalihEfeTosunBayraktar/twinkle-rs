@@ -1,6 +1,6 @@
 use crate::ui::geometry::x_to_brightness;
 use crate::ui::settings_window::layout::{ControlRef, Hit, SwTarget};
-use crate::ui::settings_window::page::{ActionCtx, ControlKind};
+use crate::ui::settings_window::page::{ActionCtx, ControlKind, PageItem};
 use crate::ui::settings_window::scroll_focus::ensure_visible;
 use crate::ui::geometry::RectF;
 use crate::ui::settings_window::state::{Env, Frame, MenuRequest, Outcome, SwState};
@@ -18,6 +18,10 @@ pub fn activate(state: &mut SwState, frame: &Frame, env: &Env<'_>, hit: Hit) -> 
 
 fn activate_control(state: &mut SwState, frame: &Frame, env: &Env<'_>, r: ControlRef, option: usize) -> Outcome {
     let Some(spec) = frame.spec(r) else { return Outcome::default() };
+    if let Some(PageItem::Collapsible { key, .. }) = frame.items.get(r.item) {
+        state.draft.toggle_collapsed(key);
+        return Outcome::repaint();
+    }
     match &spec.kind {
         ControlKind::TextInput { field, .. } => {
             state.draft.focus_field(*field);

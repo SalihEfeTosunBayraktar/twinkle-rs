@@ -7,6 +7,7 @@ use crate::ui::draft::DraftField;
 use crate::ui::settings_window::page::{
     ActionCtx, CardSpec, ControlId, ControlKind, ControlSpec, PageCtx, PageItem, SettingsPage,
 };
+use crate::ui::settings_window::pages::collapse::header;
 use crate::ui::settings_window::pages::presets_edit::{edit_items, handle_edit_action};
 use crate::ui::settings_window::pages::presets_levels::handle_level_action;
 use crate::ui::state::UiCommand;
@@ -22,6 +23,10 @@ pub(super) const ADD_BUTTON: ControlId = ControlId(2);
 const APPLY_BASE: u16 = 1000;
 const EDIT_BASE: u16 = 2000;
 const DELETE_BASE: u16 = 3000;
+const COLLAPSE_BASE: u16 = 11000;
+pub(super) const LIST_KEY: &str = "presets";
+const GLYPH_CHEVRON_UP: &str = "\u{E70E}";
+const GLYPH_CHEVRON_DOWN: &str = "\u{E70D}";
 const SUMMARY_SEPARATOR: &str = "  ·  ";
 
 // Parlaklık ön ayarları: kaydet, uygula, yeniden adlandır, sil / Brightness presets: save, apply, rename, delete
@@ -46,10 +51,13 @@ impl SettingsPage for PresetsPage {
         if presets.is_empty() {
             return items;
         }
-        items.push(PageItem::Section(p.section_list.clone()));
+        items.push(header(ctx, LIST_KEY, &p.section_list));
+        if ctx.draft.is_collapsed(LIST_KEY) {
+            return items;
+        }
         for (idx, preset) in presets.iter().enumerate() {
             items.push(preset_card(ctx, idx, preset));
-            if ctx.selection == Some(preset.id.as_str()) {
+            if ctx.selection == Some(preset.id.as_str()) && !ctx.draft.is_collapsed(&preset.id) {
                 items.extend(edit_items(ctx, preset));
             }
         }
@@ -66,6 +74,8 @@ impl SettingsPage for PresetsPage {
             ctx.commands.push(UiCommand::Preset(PresetCommand::Apply(p.id.clone())));
         } else if let Some(p) = indexed(DELETE_BASE) {
             delete_preset(ctx, p.id.clone());
+        } else if let Some(p) = indexed(COLLAPSE_BASE) {
+            ctx.draft.toggle_collapsed(&p.id);
         } else if let Some(p) = indexed(EDIT_BASE) {
             toggle_edit(ctx, p);
         } else {
@@ -95,13 +105,18 @@ fn preset_card(ctx: &PageCtx<'_>, idx: usize, preset: &Preset) -> PageItem {
     let p = &ctx.locale.presets;
     let at = |base: u16| ControlId(base + idx as u16);
     let active = is_active(preset, &ctx.snapshot.monitors);
-    let controls = vec![
+    let mut controls = vec![
         ControlSpec { id: at(APPLY_BASE), kind: ControlKind::Button {
             label: if active { p.active_button.clone() } else { p.apply_button.clone() }, enabled: !active,
         } },
         ControlSpec { id: at(EDIT_BASE), kind: ControlKind::IconButton { glyph: GLYPH_EDIT, tooltip: p.edit_tooltip.clone() } },
         ControlSpec { id: at(DELETE_BASE), kind: ControlKind::IconButton { glyph: GLYPH_DELETE, tooltip: p.delete_tooltip.clone() } },
     ];
+    if ctx.selection == Some(preset.id.as_str()) {
+        let folded = ctx.draft.is_collapsed(&preset.id);
+        let (glyph, tooltip) = if folded { (GLYPH_CHEVRON_DOWN, &ctx.locale.settings_window.expand_tooltip) } else { (GLYPH_CHEVRON_UP, &ctx.locale.settings_window.collapse_tooltip) };
+        controls.push(ControlSpec { id: at(COLLAPSE_BASE), kind: ControlKind::IconButton { glyph, tooltip: tooltip.clone() } });
+    }
     let summary = summary_text(preset, &ctx.snapshot.monitors, &ctx.locale.flyout.percent_suffix, &p.summary_none);
     let card = CardSpec { glyph: Some(""), title: preset.name.clone(), description: summary, controls };
     PageItem::Badged { icon: preset.icon.clone(), color: preset.color.clone(), card }
@@ -160,6 +175,7 @@ fn toggle_edit(ctx: &mut ActionCtx<'_>, preset: &Preset) {
         *ctx.selection = None;
         return;
     }
+    ctx.draft.collapsed.remove(&preset.id);
     ctx.draft.rename_text = preset.name.clone();
     *ctx.selection = Some(preset.id.clone());
 }

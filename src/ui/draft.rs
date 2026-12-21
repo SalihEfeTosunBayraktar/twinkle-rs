@@ -46,6 +46,8 @@ pub struct ScheduleDraft {
     // Ön ayar düzenlemede simge/renk ızgarasının açık olup olmadığı / Whether the preset icon/color grids are expanded
     pub icons_expanded: bool,
     pub colors_expanded: bool,
+    // Oturum boyunca daraltılmış bölüm ve ön ayar anahtarları / Keys of sections and presets collapsed during this session
+    pub collapsed: std::collections::BTreeSet<String>,
 }
 
 impl Default for ScheduleDraft {
@@ -62,11 +64,23 @@ impl Default for ScheduleDraft {
             invalid_input: false,
             icons_expanded: false,
             colors_expanded: false,
+            collapsed: Default::default(),
         }
     }
 }
 
 impl ScheduleDraft {
+    pub fn is_collapsed(&self, key: &str) -> bool {
+        self.collapsed.contains(key)
+    }
+
+    // Anahtarı daraltılmış/açık arasında çevirir / Flips a key between collapsed and expanded
+    pub fn toggle_collapsed(&mut self, key: &str) {
+        if !self.collapsed.remove(key) {
+            self.collapsed.insert(key.to_string());
+        }
+    }
+
     // Mevcut saat ve parlaklık metinlerini doğrular / Validates both time and brightness texts
     pub fn parse_values(&self, min: u8, max: u8) -> Option<(u8, u8, BrightnessLevel)> {
         let (hour, minute) = parse_time(&self.time_text)?;

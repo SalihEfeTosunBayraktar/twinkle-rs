@@ -1,6 +1,7 @@
 use crate::config::SettingsWindowStrings;
 use crate::ui::draft::TriggerKind;
 use crate::ui::settings_window::page::{ActionCtx, ControlId, PageCtx, PageItem, SettingsPage};
+use crate::ui::settings_window::pages::collapse::header;
 use crate::ui::settings_window::pages::schedule_actions::{save_location, submit_draft};
 use crate::ui::settings_window::pages::schedule_cards as cards;
 use crate::ui::settings_window::pages::schedule_edit::{cancel_edit, save_edit, toggle_edit};
@@ -15,6 +16,7 @@ pub(super) const GLYPH_MOON: &str = "\u{E708}";
 pub(super) const GLYPH_EDIT: &str = "\u{E70F}";
 pub(super) const GLYPH_CANCEL: &str = "\u{E711}";
 
+const ENTRIES_KEY: &str = "schedule_entries";
 pub(super) const TIME_INPUT: ControlId = ControlId(1);
 pub(super) const BRIGHTNESS_INPUT: ControlId = ControlId(2);
 pub(super) const ADD_BUTTON: ControlId = ControlId(3);
@@ -65,10 +67,12 @@ impl SettingsPage for SchedulePage {
         items.extend(cards::location_cards(ctx));
         items.push(PageItem::Section(p.section_transition.clone()));
         items.push(cards::ramp_card(ctx));
-        items.push(PageItem::Section(ctx.locale.settings.schedules_title.clone()));
+        items.push(header(ctx, ENTRIES_KEY, &ctx.locale.settings.schedules_title));
         items.push(cards::trigger_card(ctx));
         items.push(cards::add_card(ctx));
-        items.extend(cards::entry_cards(ctx));
+        if !ctx.draft.is_collapsed(ENTRIES_KEY) {
+            items.extend(cards::entry_cards(ctx));
+        }
         items
     }
 

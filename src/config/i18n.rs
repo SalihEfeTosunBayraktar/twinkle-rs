@@ -67,6 +67,8 @@ pub struct SettingsWindowStrings {
     pub nav_presets: String,
     pub nav_app_profiles: String,
     pub nav_idle_dimming: String,
+    pub collapse_tooltip: String,
+    pub expand_tooltip: String,
     pub toggle_on: String,
     pub toggle_off: String,
     pub theme_description: String,

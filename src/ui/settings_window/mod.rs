@@ -56,6 +56,10 @@ mod presets_collapse_tests;
 #[cfg(test)]
 mod presets_levels_tests;
 #[cfg(test)]
+mod evidence_q37_tests;
+#[cfg(test)]
+mod collapse_tests;
+#[cfg(test)]
 mod evidence_q42_tests;
 #[cfg(test)]
 mod evidence_q34_tests;

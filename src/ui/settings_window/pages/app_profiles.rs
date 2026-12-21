@@ -3,6 +3,7 @@ use crate::model::{AppProfile, ProfileCommand, ProfileTarget};
 use crate::ui::settings_window::page::{
     ActionCtx, CardSpec, ControlId, ControlKind, ControlSpec, PageCtx, PageItem, SettingsPage,
 };
+use crate::ui::settings_window::pages::collapse::header;
 use crate::ui::settings_window::pages::app_profiles_target::{menu_entries, selector};
 use crate::ui::settings_window::pages::presets::card;
 use crate::ui::state::{UiCommand, UiSnapshot};
@@ -14,6 +15,7 @@ const GLYPH_ALL_APPS: &str = "\u{E71D}";
 const GLYPH_DELETE: &str = "\u{E74D}";
 const GLYPH_LEVEL: &str = "\u{E706}";
 
+const LIST_KEY: &str = "app_rules";
 const ADD_BUTTON: ControlId = ControlId(1);
 // Kural başına kimlik tabanları (dizin eklenir) / Per-rule id bases (the rule index is added)
 const ENABLE_BASE: u16 = 1000;
@@ -46,7 +48,10 @@ impl SettingsPage for AppProfilesPage {
         if profiles.is_empty() {
             return items;
         }
-        items.push(PageItem::Section(s.section_list.clone()));
+        items.push(header(ctx, LIST_KEY, &s.section_list));
+        if ctx.draft.is_collapsed(LIST_KEY) {
+            return items;
+        }
         for (idx, profile) in profiles.iter().enumerate() {
             items.push(rule_card(ctx, idx, profile));
             if let ProfileTarget::Brightness(value) = profile.target {
