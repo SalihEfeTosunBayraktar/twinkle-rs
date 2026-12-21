@@ -52,13 +52,13 @@ mod tests {
     use super::*;
     use std::path::PathBuf;
 
-    const CURRENT: &str = r#""C:\Apps\twinkle-rs.exe""#;
+    const CURRENT: &str = r#""C:\Apps\RustyTwinkles.exe""#;
 
     #[test]
     fn quoted_command_wraps_paths_with_spaces() {
-        let path = PathBuf::from(r"C:\Program Files\Twinkle RS\twinkle-rs.exe");
+        let path = PathBuf::from(r"C:\Program Files\RustyTwinkles\RustyTwinkles.exe");
         let cmd = format_quoted_command(&path).unwrap();
-        assert_eq!(cmd, r#""C:\Program Files\Twinkle RS\twinkle-rs.exe""#);
+        assert_eq!(cmd, r#""C:\Program Files\RustyTwinkles\RustyTwinkles.exe""#);
     }
 
     #[test]
@@ -69,13 +69,13 @@ mod tests {
 
     #[test]
     fn stale_path_is_rewritten() {
-        let stored = Some(r#""C:\Old\twinkle-rs.exe""#);
+        let stored = Some(r#""C:\Old\RustyTwinkles.exe""#);
         assert_eq!(decide_repair(stored, CURRENT, false), RepairAction::Rewrite);
     }
 
     #[test]
     fn matching_path_is_kept_ignoring_case() {
-        let stored = Some(r#""c:\apps\TWINKLE-RS.exe""#);
+        let stored = Some(r#""c:\apps\RUSTYTWINKLES.exe""#);
         assert_eq!(decide_repair(stored, CURRENT, false), RepairAction::Keep);
     }
 
@@ -86,15 +86,15 @@ mod tests {
 
     #[test]
     fn debug_build_never_rewrites() {
-        let stored = Some(r#""C:\Old\twinkle-rs.exe""#);
+        let stored = Some(r#""C:\Old\RustyTwinkles.exe""#);
         assert_eq!(decide_repair(stored, CURRENT, true), RepairAction::Keep);
     }
 
     #[test]
     fn detects_cargo_debug_paths_only() {
-        assert!(is_debug_build_path(Path::new(r"C:\p\twinkle-rs\target\debug\twinkle-rs.exe")));
+        assert!(is_debug_build_path(Path::new(r"C:\p\RustyTwinkles\target\debug\RustyTwinkles.exe")));
         assert!(is_debug_build_path(Path::new(r"C:\P\TARGET\DEBUG\deps\x.exe")));
-        assert!(!is_debug_build_path(Path::new(r"C:\p\twinkle-rs\target\release\twinkle-rs.exe")));
-        assert!(!is_debug_build_path(Path::new(r"C:\Apps\debug-tools\twinkle-rs.exe")));
+        assert!(!is_debug_build_path(Path::new(r"C:\p\RustyTwinkles\target\release\RustyTwinkles.exe")));
+        assert!(!is_debug_build_path(Path::new(r"C:\Apps\debug-tools\RustyTwinkles.exe")));
     }
 }

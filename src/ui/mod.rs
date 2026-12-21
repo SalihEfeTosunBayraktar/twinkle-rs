@@ -105,7 +105,7 @@ struct SingleInstanceGuard(HANDLE);
 
 impl SingleInstanceGuard {
     fn acquire(app_name: &str) -> Result<Option<Self>, AppError> {
-        let mutex_name = to_wide_null(&format!("Local\\{app_name}_single_instance"));
+        let mutex_name = to_wide_null(&crate::migration::instance_mutex_name(app_name));
         // SAFETY: mutex_name is NUL-terminated UTF-16; returned handle is owned by this guard.
         let handle = unsafe { CreateMutexW(None, false, PCWSTR(mutex_name.as_ptr())) }
             .map_err(|err| AppError::Ui(format!("CreateMutexW failed: {err}")))?;
@@ -134,10 +134,14 @@ impl Drop for SingleInstanceGuard {
 // Tam yerel Windows 11 tepsi ve açılır panel uygulamasını başlatır
 // Bootstraps and runs the full native Windows 11 tray and flyout application
 pub fn run_app(bundle: ConfigBundle) -> Result<(), AppError> {
+    if crate::migration::legacy_instance_blocks(&bundle.app) {
+        return Ok(());
+    }
     let Some(_instance_guard) = SingleInstanceGuard::acquire(&bundle.app.app.app_name)? else {
         info!("another instance is already running; exiting cleanly");
         return Ok(());
     };
+    crate::migration::migrate_user_data(&bundle.app);
 
     // SAFETY: Configures per-monitor V2 DPI awareness before creating any Win32 window.
     unsafe {

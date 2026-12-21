@@ -29,7 +29,7 @@ use crate::model::AppError;
 const GUID_DEVINTERFACE_MONITOR: GUID = GUID::from_u128(0xe6f0_7b5f_ee97_4a90_b076_33f5_7bf4_eaa7);
 pub(crate) const GUID_CONSOLE_DISPLAY_STATE: GUID = GUID::from_u128(0x6fe6_9556_704a_47a0_8f24_c28d_936f_da47);
 const DEBOUNCE_TIMER_ID: usize = 1;
-const WATCHER_CLASS_NAME: PCWSTR = w!("TwinkleRsDisplayWatcherWindow");
+const WATCHER_CLASS_NAME: PCWSTR = w!("RustyTwinklesDisplayWatcherWindow");
 
 pub(crate) struct WatcherState {
     pub(crate) sender: Sender<DisplayEvent>,
@@ -86,7 +86,7 @@ pub(crate) fn create_hidden_window(state_ptr: *mut WatcherState) -> Result<HWND,
         CreateWindowExW(
             WINDOW_EX_STYLE(0),
             WATCHER_CLASS_NAME,
-            w!("twinkle-rs-watcher"),
+            w!("RustyTwinkles-watcher"),
             WS_OVERLAPPED,
             0,
             0,

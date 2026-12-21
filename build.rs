@@ -1,9 +1,9 @@
 //! Windows uygulama kaynaklarını (.ico ve sürüm bilgisi) derleme sırasında gömer.
 //! Embeds Windows executable resources (.ico and version metadata) at build time.
 
-const ICON_PATH: &str = "assets/twinkle-rs.ico";
-const PRODUCT_NAME: &str = "twinkle-rs";
-const FILE_DESCRIPTION: &str = "twinkle-rs";
+const ICON_PATH: &str = "assets/RustyTwinkles.ico";
+const PRODUCT_NAME: &str = "RustyTwinkles";
+const FILE_DESCRIPTION: &str = "RustyTwinkles";
 
 fn main() {
     // Yalnızca Windows hedeflerinde ikon ve sürüm kaynağını göm / Embed icon and metadata only for Windows targets

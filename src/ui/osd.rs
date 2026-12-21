@@ -21,7 +21,7 @@ use crate::ui::osd_logic::{compute_osd_origin, osd_alpha, OsdContent, OSD_OPAQUE
 use crate::ui::osd_render::{OsdBitmap, OsdFrame, OsdRenderer};
 use crate::ui::window_win32::to_wide_null;
 
-const OSD_CLASS: &str = "TwinkleRsOsdWindow";
+const OSD_CLASS: &str = "RustyTwinklesOsdWindow";
 const DEFAULT_DPI: f32 = 96.0;
 
 // OSD bekleme/sönme zamanlayıcısı; ana pencerede (UI iş parçacığı) WM_TIMER olarak gelir

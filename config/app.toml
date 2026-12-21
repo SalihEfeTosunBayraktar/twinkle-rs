@@ -1,7 +1,12 @@
 # Merkezi uygulama yapılandırması / Centralized application configuration
 
 [app]
-app_name = "twinkle-rs"
+app_name = "RustyTwinkles"
+# Pre-rename identity (twinkle-rs era), used only by the startup migration
+legacy_app_name = "twinkle-rs"
+legacy_window_class = "TwinkleRsFlyoutWindow"
+legacy_exit_wait_ms = 5000
+legacy_poll_ms = 100
 default_language = "en"
 default_theme = "system"
 registry_run_key = "Software\\Microsoft\\Windows\\CurrentVersion\\Run"

@@ -13,6 +13,11 @@ use crate::model::{AppError, Language, ThemeMode, PERCENT_MAX};
 #[derive(Debug, Clone, Deserialize)]
 pub struct AppMetaConfig {
     pub app_name: String,
+    // Yeniden adlandırma öncesi kimlik; yalnızca başlangıç taşıması kullanır / Pre-rename identity used only by the startup migration
+    pub legacy_app_name: String,
+    pub legacy_window_class: String,
+    pub legacy_exit_wait_ms: u64,
+    pub legacy_poll_ms: u64,
     pub default_language: Language,
     pub default_theme: ThemeMode,
     pub registry_run_key: String,
@@ -162,7 +167,7 @@ mod tests {
     #[test]
     fn embedded_app_config_parses_and_validates() {
         let cfg = AppConfig::from_toml_str(EMBEDDED_APP_TOML).unwrap();
-        assert_eq!(cfg.app.app_name, "twinkle-rs");
+        assert_eq!(cfg.app.app_name, "RustyTwinkles");
         assert_eq!(cfg.app.default_language, Language::En);
         assert_eq!(cfg.app.default_theme, ThemeMode::System);
         assert_eq!(cfg.brightness.max_brightness, 100);

@@ -1,7 +1,7 @@
 # İngilizce arayüz metinleri / English UI strings
 
 [app]
-title = "twinkle-rs"
+title = "RustyTwinkles"
 
 [tray]
 open_panel = "Open Brightness Panel"
@@ -61,7 +61,7 @@ error_storage = "Could not save or load settings"
 error_ui = "Interface error"
 
 [settings_window]
-window_title = "twinkle-rs Settings"
+window_title = "RustyTwinkles Settings"
 nav_general = "General"
 nav_schedule = "Schedule"
 nav_presets = "Presets"

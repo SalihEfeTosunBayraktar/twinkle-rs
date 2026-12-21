@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/logo.png" alt="twinkle-rs logo" width="96" height="96" />
+<img src="assets/logo.png" alt="RustyTwinkles logo" width="96" height="96" />
 
-<h1>twinkle-rs</h1>
+<h1>RustyTwinkles</h1>
 
 <p>
   <strong>Native Rust brightness &amp; contrast tray controller for Windows 10/11.</strong><br />
@@ -24,7 +24,7 @@
 
 <p>
   <a href="https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest">
-    <img src="https://img.shields.io/badge/Download-twinkle--rs.exe%20(v0.1.6)-0067C0?style=for-the-badge" alt="Download twinkle-rs.exe (v0.1.6)" />
+    <img src="https://img.shields.io/badge/Download-RustyTwinkles.exe%20(v0.1.6)-0067C0?style=for-the-badge" alt="Download RustyTwinkles.exe (v0.1.6)" />
   </a>
 </p>
 
@@ -63,14 +63,14 @@
 
 ---
 
-## Why `twinkle-rs`?
+## Why `RustyTwinkles`?
 
-Most Windows brightness tools break on hybrid laptop + external monitor setups: the built-in laptop panel disappears from the list, or external DDC/CI monitors stop responding after sleep or dock reconnects. `twinkle-rs` is built from scratch in pure Rust + Win32 to solve both reliably:
+Most Windows brightness tools break on hybrid laptop + external monitor setups: the built-in laptop panel disappears from the list, or external DDC/CI monitors stop responding after sleep or dock reconnects. `RustyTwinkles` is built from scratch in pure Rust + Win32 to solve both reliably:
 
 - **Internal laptop panels (WMI + LCD IOCTL):** Normalizes `DisplayConfig` paths and `WmiMonitorBrightness.InstanceName` IDs, uses strict `VT_I4`/`VT_UI1` COM automation types for `WmiSetBrightness`, keeps unmatched active panels controllable, and falls back to `\\.\LCD` IOCTL.
 - **External monitors (DDC/CI):** Opens fresh RAII-guarded `PHYSICAL_MONITOR` handles per call (never caching stale handles across sleep), retries transient I2C errors with exponential backoff and rate limiting, and auto-recovers on `WM_DISPLAYCHANGE`, `WM_POWERBROADCAST`, and `WM_DEVICECHANGE`.
 
-| Feature | Twinkle Tray (Electron) | `twinkle-rs` (Native Rust) |
+| Feature | Twinkle Tray (Electron) | `RustyTwinkles` (Native Rust) |
 | :--- | :--- | :--- |
 | **Memory / Footprint** | ~150 MB RAM &middot; ~200 MB install | **~5 MB RAM &middot; ~1.6 MB single `.exe`** |
 | **UI Rendering** | Electron / Chromium | **Win32 + Direct2D1 + DirectWrite** |
@@ -97,13 +97,14 @@ Most Windows brightness tools break on hybrid laptop + external monitor setups: 
 
 ## Quick Start
 
-1. Download **`twinkle-rs.exe`** from the [Latest Release](https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest).
+1. Download **`RustyTwinkles.exe`** from the [Latest Release](https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest).
 2. Run it from any folder &mdash; no installer, runtime, or external DLLs required.
-3. Optional: enable **Start automatically with Windows** inside Settings (`HKCU\...\Run`). Settings persist in `%APPDATA%\twinkle-rs\settings.json`.
+3. Optional: enable **Start automatically with Windows** inside Settings (`HKCU\...\Run`). Settings persist in `%APPDATA%\RustyTwinkles\settings.json`.
+   Upgrading from `twinkle-rs`: settings and the autostart entry are migrated automatically on first start (the old folder is left untouched).
 4. Optional CLI hardware probe:
 
 ```powershell
-.\twinkle-rs.exe --probe
+.\RustyTwinkles.exe --probe
 ```
 
 ---
@@ -118,7 +119,7 @@ cargo clippy --all-targets -- -D warnings
 cargo build --release
 ```
 
-Output binary: `target\release\twinkle-rs.exe`
+Output binary: `target\release\RustyTwinkles.exe`
 
 ---
 
@@ -136,7 +137,7 @@ src/
 
 ## Credits
 
-- [Twinkle Tray](https://github.com/xanderfrangos/twinkle-tray) by Xander Frangos (MIT). The idea and the user-facing behaviour of twinkle-rs come from this project. If you like it, please star the original.
+- [Twinkle Tray](https://github.com/xanderfrangos/twinkle-tray) by Xander Frangos (MIT). The idea and the user-facing behaviour of RustyTwinkles come from this project. If you like it, please star the original.
 - Preset glyphs are from [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) by Microsoft (MIT).
 
 ## License

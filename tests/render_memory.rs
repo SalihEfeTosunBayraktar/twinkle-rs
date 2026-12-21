@@ -7,14 +7,14 @@ use windows::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEM
 use windows::Win32::System::Threading::{GetCurrentProcess, GetGuiResources, GetProcessHandleCount, GR_GDIOBJECTS, GR_USEROBJECTS};
 use windows::Win32::UI::WindowsAndMessaging::{DefWindowProcW, DestroyWindow};
 
-use twinkle_rs::config::ConfigBundle;
-use twinkle_rs::model::{Language, ThemeMode, UserSettings};
-use twinkle_rs::ui::layout::compute_layout;
-use twinkle_rs::ui::osd_render::{OsdFrame, OsdRenderer};
-use twinkle_rs::ui::renderer::FlyoutRenderer;
-use twinkle_rs::ui::settings_window::renderer::SwRenderer;
-use twinkle_rs::ui::state::{UiInteraction, UiSnapshot};
-use twinkle_rs::ui::window_win32::create_flyout_hwnd;
+use rusty_twinkles::config::ConfigBundle;
+use rusty_twinkles::model::{Language, ThemeMode, UserSettings};
+use rusty_twinkles::ui::layout::compute_layout;
+use rusty_twinkles::ui::osd_render::{OsdFrame, OsdRenderer};
+use rusty_twinkles::ui::renderer::FlyoutRenderer;
+use rusty_twinkles::ui::settings_window::renderer::SwRenderer;
+use rusty_twinkles::ui::state::{UiInteraction, UiSnapshot};
+use rusty_twinkles::ui::window_win32::create_flyout_hwnd;
 
 const MB: f64 = 1024.0 * 1024.0;
 const DPI: f32 = 144.0;
@@ -102,7 +102,7 @@ fn cycle(label: &str, mut step: impl FnMut()) {
 fn renderers_keep_no_gpu_device_alive_and_stay_flat_over_open_close_cycles() {
     let b = ConfigBundle::load_embedded().unwrap();
     assert!(!b.app.ui.gpu_rendering && !b.app.osd.gpu_rendering, "always-alive surfaces must draw in software");
-    let hwnd = create_flyout_hwnd("TwinkleRsQ44Probe", "q44", Some(def_proc), 1, 1).unwrap();
+    let hwnd = create_flyout_hwnd("RustyTwinklesQ44Probe", "q44", Some(def_proc), 1, 1).unwrap();
     let snap = snapshot();
     let osd = OsdRenderer::new(&b.theme, b.app.osd.clone()).unwrap();
     let before = counters();

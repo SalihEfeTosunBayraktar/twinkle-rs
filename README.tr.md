@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/logo.png" alt="twinkle-rs logosu" width="96" height="96" />
+<img src="assets/logo.png" alt="RustyTwinkles logosu" width="96" height="96" />
 
-<h1>twinkle-rs</h1>
+<h1>RustyTwinkles</h1>
 
 <p>
   <strong>Windows 10/11 için yerel Rust parlaklık ve kontrast sistem tepsisi kontrolcüsü.</strong><br />
@@ -24,7 +24,7 @@
 
 <p>
   <a href="https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest">
-    <img src="https://img.shields.io/badge/%C4%B0ndir-twinkle--rs.exe%20(v0.1.6)-0067C0?style=for-the-badge" alt="twinkle-rs.exe (v0.1.6) İndir" />
+    <img src="https://img.shields.io/badge/%C4%B0ndir-RustyTwinkles.exe%20(v0.1.6)-0067C0?style=for-the-badge" alt="RustyTwinkles.exe (v0.1.6) İndir" />
   </a>
 </p>
 
@@ -63,14 +63,14 @@
 
 ---
 
-## Neden `twinkle-rs`?
+## Neden `RustyTwinkles`?
 
-Windows'ta laptop + harici monitör kurulumlarında parlaklık araçları iki kronik soruna takılır: dahili laptop ekranı listeden kaybolur ya da harici DDC/CI monitörler uyku/tak-çıkar sonrasında yanıt vermeyi bırakır. `twinkle-rs`, ikisini de kökten çözmek için saf Rust + Win32 ile sıfırdan yazıldı:
+Windows'ta laptop + harici monitör kurulumlarında parlaklık araçları iki kronik soruna takılır: dahili laptop ekranı listeden kaybolur ya da harici DDC/CI monitörler uyku/tak-çıkar sonrasında yanıt vermeyi bırakır. `RustyTwinkles`, ikisini de kökten çözmek için saf Rust + Win32 ile sıfırdan yazıldı:
 
 - **Dahili laptop ekranları (WMI + LCD IOCTL):** `DisplayConfig` yollarını ve `WmiMonitorBrightness.InstanceName` kimliklerini normalleştirir, `WmiSetBrightness` için doğru `VT_I4`/`VT_UI1` COM tiplerini kullanır, eşleşmeyen aktif panelleri korur ve gerektiğinde `\\.\LCD` IOCTL yedeğine geçer.
 - **Harici monitörler (DDC/CI):** Uyku sonrası bayatlayacak `PHYSICAL_MONITOR` tutamaçlarını önbelleğe almaz; her işlemde RAII korumalı taze tutamaç açar, geçici I2C hatalarını üstel bekleme ve hız sınırlamayla yeniden dener, `WM_DISPLAYCHANGE` / `WM_POWERBROADCAST` / `WM_DEVICECHANGE` olaylarıyla otomatik toparlanır.
 
-| Özellik | Twinkle Tray (Electron) | `twinkle-rs` (Yerel Rust) |
+| Özellik | Twinkle Tray (Electron) | `RustyTwinkles` (Yerel Rust) |
 | :--- | :--- | :--- |
 | **Bellek / Boyut** | ~150 MB RAM &middot; ~200 MB kurulum | **~5 MB RAM &middot; ~1.6 MB tek `.exe`** |
 | **Arayüz Motoru** | Electron / Chromium | **Win32 + Direct2D1 + DirectWrite** |
@@ -97,13 +97,14 @@ Windows'ta laptop + harici monitör kurulumlarında parlaklık araçları iki kr
 
 ## Hızlı Başlangıç
 
-1. [Son Sürüm](https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest) sayfasından **`twinkle-rs.exe`** dosyasını indirin.
+1. [Son Sürüm](https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest) sayfasından **`RustyTwinkles.exe`** dosyasını indirin.
 2. İstediğiniz herhangi bir klasörden doğrudan çalıştırın &mdash; kurulum, çalışma zamanı veya ek DLL gerekmez.
-3. İsteğe bağlı: Ayarlar'dan **Windows ile otomatik başlat** seçeneğini açın (`HKCU\...\Run`). Kullanıcı ayarları `%APPDATA%\twinkle-rs\settings.json` dosyasında saklanır.
+3. İsteğe bağlı: Ayarlar'dan **Windows ile otomatik başlat** seçeneğini açın (`HKCU\...\Run`). Kullanıcı ayarları `%APPDATA%\RustyTwinkles\settings.json` dosyasında saklanır.
+   `twinkle-rs` sürümünden geçiş: ayarlar ve otomatik başlatma kaydı ilk açılışta otomatik taşınır (eski klasöre dokunulmaz).
 4. İsteğe bağlı komut satırı donanım taraması:
 
 ```powershell
-.\twinkle-rs.exe --probe
+.\RustyTwinkles.exe --probe
 ```
 
 ---
@@ -118,7 +119,7 @@ cargo clippy --all-targets -- -D warnings
 cargo build --release
 ```
 
-Çıktı dosyası: `target\release\twinkle-rs.exe`
+Çıktı dosyası: `target\release\RustyTwinkles.exe`
 
 ---
 
@@ -136,7 +137,7 @@ src/
 
 ## Teşekkür
 
-- Xander Frangos'un [Twinkle Tray](https://github.com/xanderfrangos/twinkle-tray) projesi (MIT). twinkle-rs'in fikri ve kullanıcıya dönük davranışı bu projeden gelir. Beğendiyseniz özgün projeye yıldız verin.
+- Xander Frangos'un [Twinkle Tray](https://github.com/xanderfrangos/twinkle-tray) projesi (MIT). RustyTwinkles'in fikri ve kullanıcıya dönük davranışı bu projeden gelir. Beğendiyseniz özgün projeye yıldız verin.
 - Ön ayar simgeleri Microsoft'un [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) projesinden alınmıştır (MIT).
 
 ## Lisans

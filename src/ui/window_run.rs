@@ -26,7 +26,7 @@ use crate::ui::window_position::position_flyout;
 use crate::ui::window_win32::{apply_dwm_dark_mode, create_flyout_hwnd, HwndGuard};
 use crate::ui::worker::{HwndNotifier, WorkerHandle};
 
-const WINDOW_CLASS: &str = "TwinkleRsFlyoutWindow";
+const WINDOW_CLASS: &str = "RustyTwinklesFlyoutWindow";
 const INITIAL_HEIGHT_PX: u32 = 200;
 
 // Pencereyi, tepsi simgesini ve arka plan işçisini kurup Win32 mesaj döngüsünü çalıştırır

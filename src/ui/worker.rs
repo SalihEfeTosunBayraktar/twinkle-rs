@@ -91,7 +91,7 @@ impl WorkerHandle {
         let join_timeout = Duration::from_millis(coordinator.config().shell.worker_join_timeout_ms);
 
         let handle = thread::Builder::new()
-            .name("twinkle-hw-worker".to_string())
+            .name("rustytwinkles-hw-worker".to_string())
             .spawn(move || {
                 let _done = done_tx;
                 run_worker(coordinator, scheduler, rx, display_events, snapshot_ref, notifier);

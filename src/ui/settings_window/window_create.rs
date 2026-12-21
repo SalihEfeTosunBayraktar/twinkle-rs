@@ -16,7 +16,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use crate::model::{AppError, WindowBounds};
 use crate::ui::window_win32::to_wide_null;
 
-const WINDOW_CLASS: &str = "TwinkleRsSettingsWindow";
+const WINDOW_CLASS: &str = "RustyTwinklesSettingsWindow";
 // winresource exe simgesini kaynak kimliği 1 ile gömer / winresource embeds the exe icon with resource id 1
 const APP_ICON_RESOURCE_ID: usize = 1;
 

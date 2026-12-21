@@ -12,7 +12,7 @@ use crate::ui::app_picker::window_proc::picker_wnd_proc;
 use crate::ui::settings_window::window_create::register_class;
 use crate::ui::window_win32::{dip_to_px, to_wide_null, window_dpi};
 
-const WINDOW_CLASS: &str = "TwinkleRsAppPicker";
+const WINDOW_CLASS: &str = "RustyTwinklesAppPicker";
 
 // Sahip pencerenin üstünde ortalanmış, sabit boyutlu iletişim penceresi oluşturur (sahip yok olunca o da yok olur)
 // Creates a fixed-size dialog window centered over its owner (destroyed together with the owner)

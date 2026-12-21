@@ -67,19 +67,19 @@ fn format_tray_tooltip_uses_locale_and_clamps_to_win32_limit() {
 
     assert_eq!(
         format_tray_tooltip(&bundle.locales.tr, &monitors, None),
-        "twinkle-rs · Tüm Ekranlar"
+        "RustyTwinkles · Tüm Ekranlar"
     );
     assert_eq!(
         format_tray_tooltip(&bundle.locales.en, &monitors, None),
-        "twinkle-rs · All Displays"
+        "RustyTwinkles · All Displays"
     );
     assert_eq!(
         format_tray_tooltip(&bundle.locales.tr, &monitors, Some(0)),
-        "twinkle-rs · BOE0B9E (55%)"
+        "RustyTwinkles · BOE0B9E (55%)"
     );
     assert_eq!(
         format_tray_tooltip(&bundle.locales.en, &monitors, Some(5)),
-        "twinkle-rs · All Displays"
+        "RustyTwinkles · All Displays"
     );
 
     let long_name = "Ö".repeat(200);

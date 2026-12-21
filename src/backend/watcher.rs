@@ -37,7 +37,7 @@ impl DisplayWatcher {
         let clamped_debounce = debounce_ms.clamp(1, u64::from(u32::MAX)) as u32;
 
         let handle = thread::Builder::new()
-            .name("twinkle-display-watcher".to_string())
+            .name("rustytwinkles-display-watcher".to_string())
             .spawn(move || {
                 run_watcher_loop(tx, clamped_debounce, hwnd_slot, ready_tx);
             })

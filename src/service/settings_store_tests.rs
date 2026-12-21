@@ -11,7 +11,7 @@ fn unique_temp_dir(label: &str) -> PathBuf {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    std::env::temp_dir().join(format!("twinkle_rs_{label}_{nanos}"))
+    std::env::temp_dir().join(format!("rusty_twinkles_{label}_{nanos}"))
 }
 
 #[test]

@@ -5,9 +5,9 @@
 use tracing::error;
 use tracing_subscriber::EnvFilter;
 
-use twinkle_rs::config::ConfigBundle;
-use twinkle_rs::fatal_log::log_fatal;
-use twinkle_rs::ui::{run_app, run_probe};
+use rusty_twinkles::config::ConfigBundle;
+use rusty_twinkles::fatal_log::log_fatal;
+use rusty_twinkles::ui::{run_app, run_probe};
 
 const PROBE_FLAG: &str = "--probe";
 

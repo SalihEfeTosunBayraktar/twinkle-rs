@@ -147,14 +147,14 @@ mod tests {
     #[test]
     fn load_embedded_bundle_succeeds() {
         let bundle = ConfigBundle::load_embedded().unwrap();
-        assert_eq!(bundle.app.app.app_name, "twinkle-rs");
+        assert_eq!(bundle.app.app.app_name, "RustyTwinkles");
         assert!(!bundle.theme.font_family.is_empty());
         assert_eq!(bundle.locales.tr.status.backend_wmi, "WMI");
     }
 
     #[test]
     fn disk_override_replaces_embedded_app_config() {
-        let temp_dir = env::temp_dir().join("twinkle_rs_config_override_test");
+        let temp_dir = env::temp_dir().join("rusty_twinkles_config_override_test");
         let _ = fs::create_dir_all(&temp_dir);
         let overridden = DEFAULT_APP_TOML.replace("flyout_width = 360", "flyout_width = 420");
         fs::write(temp_dir.join(APP_FILE), overridden).unwrap();
@@ -167,13 +167,13 @@ mod tests {
 
     #[test]
     fn malformed_override_falls_back_to_embedded_default() {
-        let temp_dir = env::temp_dir().join("twinkle_rs_config_malformed_test");
+        let temp_dir = env::temp_dir().join("rusty_twinkles_config_malformed_test");
         let _ = fs::create_dir_all(&temp_dir);
         fs::write(temp_dir.join(APP_FILE), "this is = = not toml").unwrap();
 
         let bundle = ConfigBundle::load_with_overrides(std::slice::from_ref(&temp_dir)).unwrap();
         let _ = fs::remove_dir_all(&temp_dir);
 
-        assert_eq!(bundle.app.app.app_name, "twinkle-rs");
+        assert_eq!(bundle.app.app.app_name, "RustyTwinkles");
     }
 }

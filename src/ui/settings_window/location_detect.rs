@@ -13,7 +13,7 @@ pub fn forward(client: &WorkerClient, cmd: UiCommand, timeout: Duration) {
         return;
     }
     let client = client.clone();
-    let spawned = thread::Builder::new().name("twinkle-locate".to_string()).spawn(move || {
+    let spawned = thread::Builder::new().name("rustytwinkles-locate".to_string()).spawn(move || {
         if let Some(point) = detect_location(timeout) {
             client.send(UiCommand::Setting(SettingChange::Location(Some(point))));
         }

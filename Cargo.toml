@@ -1,15 +1,15 @@
 [package]
-name = "twinkle-rs"
+name = "RustyTwinkles"
 version = "0.1.6"
 edition = "2021"
 description = "Native Windows brightness controller with resilient WMI and DDC/CI backends"
 
 [lib]
-name = "twinkle_rs"
+name = "rusty_twinkles"
 path = "src/lib.rs"
 
 [[bin]]
-name = "twinkle-rs"
+name = "RustyTwinkles"
 path = "src/main.rs"
 
 [dependencies]

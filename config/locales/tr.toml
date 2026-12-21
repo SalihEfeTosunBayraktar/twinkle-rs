@@ -1,7 +1,7 @@
 # Türkçe arayüz metinleri / Turkish UI strings
 
 [app]
-title = "twinkle-rs"
+title = "RustyTwinkles"
 
 [tray]
 open_panel = "Parlaklık Panelini Aç"
@@ -61,7 +61,7 @@ error_storage = "Ayarlar kaydedilemedi veya yüklenemedi"
 error_ui = "Arayüz hatası"
 
 [settings_window]
-window_title = "twinkle-rs Ayarlar"
+window_title = "RustyTwinkles Ayarlar"
 nav_general = "Genel"
 nav_schedule = "Zamanlama"
 nav_presets = "Ön ayarlar"
