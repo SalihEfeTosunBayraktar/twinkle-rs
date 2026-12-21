@@ -5,6 +5,7 @@ use crate::ui::settings_window::page::{
     ActionCtx, ControlId, ControlKind, ControlSpec, PageCtx, PageItem, TileVisual,
 };
 use crate::ui::settings_window::pages::presets::card;
+use crate::ui::settings_window::pages::presets_levels::{handle_level_action, level_items};
 use crate::ui::state::UiCommand;
 
 const GLYPH_RENAME: &str = "\u{E8AC}";
@@ -36,11 +37,13 @@ pub(super) fn edit_items(ctx: &PageCtx<'_>, preset: &Preset) -> Vec<PageItem> {
         tile(COLOR_BASE, i, TileVisual::Swatch(key.clone()), preset.color == *key)
     });
     let (open_icons, open_colors) = (ctx.draft.icons_expanded, ctx.draft.colors_expanded);
-    vec![
+    let mut items = vec![
         card(GLYPH_RENAME, &p.rename_title, &p.rename_description, controls),
         grid(&p.icon_title, icons.collect(), (ICON_TOGGLE, open_icons), (&p.show_more, &p.show_less)),
         grid(&p.color_title, colors.collect(), (COLOR_TOGGLE, open_colors), (&p.show_more, &p.show_less)),
-    ]
+    ];
+    items.extend(level_items(ctx, preset));
+    items
 }
 
 // Izgara öğesi: karolar + sonda daralt/genişlet düğmesi / Grid item: tiles plus a trailing collapse/expand button
@@ -73,7 +76,7 @@ pub(super) fn handle_edit_action(id: ControlId, _option: usize, ctx: &mut Action
             let Some(color) = ctx.app.presets.color_keys.get(usize::from(n - COLOR_BASE)) else { return };
             PresetCommand::SetColor { id: preset_id, color: color.clone() }
         }
-        _ => return,
+        _ => return handle_level_action(id, None, ctx),
     };
     ctx.commands.push(UiCommand::Preset(command));
 }

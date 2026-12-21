@@ -6,6 +6,7 @@ mod idle_dimming;
 mod idle_tests;
 mod presets;
 mod presets_edit;
+mod presets_levels;
 mod schedule;
 mod schedule_actions;
 mod schedule_cards;

@@ -104,6 +104,12 @@ color_title = "Color"
 show_more = "Show more"
 show_less = "Show less"
 summary_none = "No display values stored"
+active_button = "Active"
+brightness_label = "Brightness"
+contrast_label = "Contrast"
+not_connected = "Not connected"
+add_monitor_description = "Not stored in this preset"
+add_monitor_button = "Add"
 
 # Zamanlama sayfası: konum, geçiş, güneş kuralları / Schedule page: location, transition, sun entries
 [schedule_page]

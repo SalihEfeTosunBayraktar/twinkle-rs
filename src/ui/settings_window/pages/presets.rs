@@ -8,6 +8,7 @@ use crate::ui::settings_window::page::{
     ActionCtx, CardSpec, ControlId, ControlKind, ControlSpec, PageCtx, PageItem, SettingsPage,
 };
 use crate::ui::settings_window::pages::presets_edit::{edit_items, handle_edit_action};
+use crate::ui::settings_window::pages::presets_levels::handle_level_action;
 use crate::ui::state::UiCommand;
 
 const GLYPH_PRESETS: &str = "\u{E728}";
@@ -71,6 +72,10 @@ impl SettingsPage for PresetsPage {
             handle_edit_action(id, option, ctx);
         }
     }
+
+    fn set_value(&self, id: ControlId, value: u8, ctx: &mut ActionCtx<'_>) {
+        handle_level_action(id, Some(value), ctx);
+    }
 }
 
 fn add_card(ctx: &PageCtx<'_>) -> PageItem {
@@ -89,9 +94,10 @@ fn add_card(ctx: &PageCtx<'_>) -> PageItem {
 fn preset_card(ctx: &PageCtx<'_>, idx: usize, preset: &Preset) -> PageItem {
     let p = &ctx.locale.presets;
     let at = |base: u16| ControlId(base + idx as u16);
+    let active = is_active(preset, &ctx.snapshot.monitors);
     let controls = vec![
         ControlSpec { id: at(APPLY_BASE), kind: ControlKind::Button {
-            label: p.apply_button.clone(), enabled: !is_active(preset, &ctx.snapshot.monitors),
+            label: if active { p.active_button.clone() } else { p.apply_button.clone() }, enabled: !active,
         } },
         ControlSpec { id: at(EDIT_BASE), kind: ControlKind::IconButton { glyph: GLYPH_EDIT, tooltip: p.edit_tooltip.clone() } },
         ControlSpec { id: at(DELETE_BASE), kind: ControlKind::IconButton { glyph: GLYPH_DELETE, tooltip: p.delete_tooltip.clone() } },

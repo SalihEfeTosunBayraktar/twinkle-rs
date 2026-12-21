@@ -48,6 +48,18 @@ mod tests {
     }
 
     #[test]
+    fn set_levels_is_saved_without_writing_to_any_monitor() {
+        let (mut c, backend, repo) = coordinator();
+        execute_preset(create("p1"), &mut c).unwrap();
+        let writes = backend.writes().len();
+        let level = crate::model::preset::PresetLevel { brightness: crate::model::BrightnessLevel::clamped(12, 0, 100), contrast: None };
+        let monitor = crate::model::MonitorId::new("M1").unwrap();
+        execute_preset(PresetCommand::SetLevels { id: "p1".into(), monitor: monitor.clone(), level }, &mut c).unwrap();
+        assert_eq!(repo.saved().presets[0].levels[&monitor].brightness.value(), 12);
+        assert_eq!(backend.writes().len(), writes, "editing a preset must not touch the hardware");
+    }
+
+    #[test]
     fn rejected_edits_do_not_touch_the_store() {
         let (mut c, _, repo) = coordinator();
         let before = repo.saves();

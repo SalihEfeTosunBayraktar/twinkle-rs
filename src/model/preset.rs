@@ -45,6 +45,9 @@ pub enum PresetCommand {
     SetColor { id: String, color: String },
     // Mevcut değerleri ön ayarın üstüne yazar / Overwrites the preset with the current values
     Overwrite(String),
+    // Bir monitörün ön ayardaki değerlerini ekler veya değiştirir; donanıma yazmaz
+    // Adds or replaces one monitor's stored values in the preset; never writes to hardware
+    SetLevels { id: String, monitor: MonitorId, level: PresetLevel },
 }
 
 // Çevrimdışı olmayan monitörlerin anlık değerlerini yakalar / Captures live values of every non-offline monitor
@@ -111,6 +114,9 @@ pub fn edit_presets(
         PresetCommand::SetIcon { id, icon } => find_mut(list, id).into_iter().for_each(|p| p.icon = icon.clone()),
         PresetCommand::SetColor { id, color } => find_mut(list, id).into_iter().for_each(|p| p.color = color.clone()),
         PresetCommand::Overwrite(id) => find_mut(list, id).into_iter().for_each(|p| p.levels = current.clone()),
+        PresetCommand::SetLevels { id, monitor, level } => {
+            find_mut(list, id).into_iter().for_each(|p| { p.levels.insert(monitor.clone(), *level); });
+        }
         PresetCommand::Apply(_) => {}
     }
 }

@@ -118,3 +118,25 @@ fn preset_json_roundtrip_and_legacy_fields_default() {
     let legacy: Preset = serde_json::from_str(r#"{"id":"x","name":"y"}"#).unwrap();
     assert!(legacy.icon.is_empty() && legacy.levels.is_empty());
 }
+
+#[test]
+fn set_levels_adds_and_replaces_one_monitor_without_touching_others() {
+    let mut list = Vec::new();
+    edit_presets(&mut list, &create("p1", "Day"), &capture_levels(&two()), LIMITS);
+    let (a, c) = (MonitorId::new("A").unwrap(), MonitorId::new("C").unwrap());
+    let level = |b: u8, k: Option<u8>| PresetLevel {
+        brightness: BrightnessLevel::clamped(b, 0, 100),
+        contrast: k.map(|v| BrightnessLevel::clamped(v, 0, 100)),
+    };
+    let set = |monitor: &MonitorId, l| PresetCommand::SetLevels { id: "p1".into(), monitor: monitor.clone(), level: l };
+    edit_presets(&mut list, &set(&a, level(15, None)), &BTreeMap::new(), LIMITS);
+    edit_presets(&mut list, &set(&c, level(80, Some(30))), &BTreeMap::new(), LIMITS);
+    let levels = &list[0].levels;
+    assert_eq!(levels.len(), 3);
+    assert_eq!(levels[&a].brightness.value(), 15);
+    assert_eq!(levels[&c].contrast.map(|v| v.value()), Some(30));
+    assert_eq!(levels[&MonitorId::new("B").unwrap()].brightness.value(), 60);
+    let before = list.clone();
+    edit_presets(&mut list, &PresetCommand::SetLevels { id: "missing".into(), monitor: a, level: level(1, None) }, &BTreeMap::new(), LIMITS);
+    assert_eq!(list, before);
+}

@@ -106,6 +106,12 @@ pub struct PresetsStrings {
     pub show_more: String,
     pub show_less: String,
     pub summary_none: String,
+    pub active_button: String,
+    pub brightness_label: String,
+    pub contrast_label: String,
+    pub not_connected: String,
+    pub add_monitor_description: String,
+    pub add_monitor_button: String,
 }
 
 // Uygulama profili sayfası metinleri / App profiles page strings
