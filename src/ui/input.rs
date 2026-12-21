@@ -1,3 +1,5 @@
+use tracing::debug;
+
 use crate::config::AppConfig;
 use crate::ui::input_strip::{strip_down, strip_drag, strip_up, strip_wheel};
 use crate::ui::input_actions::{
@@ -28,8 +30,14 @@ pub struct InputOutcome {
     pub open_settings: bool,
 }
 
-pub fn handle_mouse_move(x: f32, y: f32, ctx: &InputCtx<'_>, interaction: &mut UiInteraction) -> InputOutcome {
-    if strip_drag(x, ctx, interaction) || apply_active_drag(x, ctx, interaction) {
+// Düğme basılı değilse süren sürükleme biter (WM_LBUTTONUP kaybolmuş olabilir); imleç asla yazmaz
+// Without the button down any running drag ends (WM_LBUTTONUP may have been lost); hovering never writes
+pub fn handle_mouse_move(x: f32, y: f32, left_down: bool, ctx: &InputCtx<'_>, interaction: &mut UiInteraction) -> InputOutcome {
+    let ended = !left_down && interaction.end_pointer_interaction();
+    if ended {
+        debug!("drag ended by a move without the left button (WM_LBUTTONUP lost)");
+    }
+    if left_down && (strip_drag(x, ctx, interaction) || apply_active_drag(x, ctx, interaction)) {
         return InputOutcome { needs_repaint: true, ..Default::default() };
     }
     let next_hover = hit_test(ctx.layout, x, y);
@@ -38,12 +46,14 @@ pub fn handle_mouse_move(x: f32, y: f32, ctx: &InputCtx<'_>, interaction: &mut U
         interaction.note_pointer();
         return InputOutcome { needs_repaint: true, ..Default::default() };
     }
-    InputOutcome::default()
+    InputOutcome { needs_repaint: ended, ..Default::default() }
 }
 
 pub fn handle_left_down(x: f32, y: f32, ctx: &InputCtx<'_>, interaction: &mut UiInteraction) -> (InputOutcome, bool) {
     interaction.focused_target = None;
     interaction.note_pointer();
+    // Yeni basış eski, bitmemiş bir sürüklemeyi devralmaz / A new press never inherits an unfinished drag
+    interaction.end_pointer_interaction();
     if let Some(outcome) = strip_down(x, y, ctx, interaction) {
         return (outcome, true);
     }
@@ -86,6 +96,16 @@ pub fn handle_left_up(ctx: &InputCtx<'_>, interaction: &mut UiInteraction) -> In
     InputOutcome { needs_repaint: dragged, ..Default::default() }
 }
 
+// Yakalama kaybında sürükleme yazım yapmadan biter; ön ayar uygulanmaz
+// On capture loss the drag ends without a write and no preset is applied
+pub fn handle_capture_lost(interaction: &mut UiInteraction) -> InputOutcome {
+    let ended = interaction.end_pointer_interaction();
+    if ended {
+        debug!("mouse capture lost; drag cancelled");
+    }
+    InputOutcome { needs_repaint: ended, ..Default::default() }
+}
+
 pub fn handle_mouse_wheel(x: f32, y: f32, wheel_delta: i16, ctx: &InputCtx<'_>, interaction: &mut UiInteraction) -> InputOutcome {
     if let Some(outcome) = strip_wheel(x, y, wheel_delta, ctx, interaction) {
         return outcome;
@@ -102,3 +122,7 @@ pub fn handle_mouse_wheel(x: f32, y: f32, wheel_delta: i16, ctx: &InputCtx<'_>, 
     }
     InputOutcome { needs_repaint: true, ..Default::default() }
 }
+
+#[cfg(test)]
+#[path = "input_drag_tests.rs"]
+mod drag_tests;

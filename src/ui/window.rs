@@ -110,8 +110,7 @@ impl FlyoutApp {
 
     pub(crate) fn hide_flyout(&mut self) -> DeferredWinAction {
         self.interaction.visible = false;
-        self.interaction.dragging_monitor = None;
-        self.interaction.dragging_contrast = None;
+        self.interaction.end_pointer_interaction();
         self.interaction.hovered = None;
         self.interaction.tracking_mouse_leave = false;
         self.interaction.reset_focus();

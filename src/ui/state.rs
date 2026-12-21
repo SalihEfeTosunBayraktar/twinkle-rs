@@ -147,6 +147,13 @@ impl UiInteraction {
         self.keyboard_nav = true;
     }
 
+    // Basılı işaretçi etkileşimini (kaydırıcı/şerit sürükleme) yazım yapmadan bitirir; bir şey bittiyse true
+    // Ends any pressed-pointer interaction (slider or strip drag) without writing; true when one was active
+    pub fn end_pointer_interaction(&mut self) -> bool {
+        let slider = self.dragging_monitor.take().is_some() | self.dragging_contrast.take().is_some();
+        slider | self.strip_press.take().is_some()
+    }
+
     // Açılış/kapanışta odağı tamamen sıfırlar / Fully resets focus on flyout open/close
     pub fn reset_focus(&mut self) {
         self.keyboard_nav = false;

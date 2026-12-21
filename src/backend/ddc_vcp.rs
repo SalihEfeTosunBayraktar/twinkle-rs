@@ -47,10 +47,8 @@ impl DdcFeature {
                 Self::Brightness => GetMonitorBrightness(handle, &mut min_v, &mut cur_v, &mut max_v),
                 Self::Contrast => GetMonitorContrast(handle, &mut min_v, &mut cur_v, &mut max_v),
             };
-            let target = if read_ok != 0 {
-                scale_percent_to_range(percent, min_v, max_v)
-            } else {
-                u32::from(percent)
+            let Some(target) = high_level_target(read_ok != 0, percent, min_v, max_v) else {
+                return false;
             };
             match self {
                 Self::Brightness => SetMonitorBrightness(handle, target) != 0,
@@ -58,6 +56,15 @@ impl DdcFeature {
             }
         }
     }
+}
+
+// Yüksek seviye yazım hedefi; okunan aralık bozuksa (max <= min) 'min' (çoğu zaman 0) yazmak yerine yazım yapılmaz
+// High-level write target; a degenerate range read (max <= min) skips the write instead of writing min (often 0)
+fn high_level_target(read_ok: bool, percent: u8, min: u32, max: u32) -> Option<u32> {
+    if !read_ok {
+        return Some(u32::from(percent));
+    }
+    (max > min).then(|| scale_percent_to_range(percent, min, max))
 }
 
 // Önce VCP kodu ile okur; başarısız olursa yüksek seviye DXVA2 çağrısına düşer
@@ -111,4 +118,17 @@ fn write_vcp_feature(handle: HANDLE, vcp_code: u8, percent: u8) -> bool {
     let target = scale_percent_to_range(percent, 0, effective_max);
     // SAFETY: Live physical monitor handle from PhysicalMonitorsGuard.
     unsafe { SetVCPFeature(handle, vcp_code, target) != 0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::high_level_target;
+
+    #[test]
+    fn degenerate_range_never_writes_the_minimum() {
+        assert_eq!(high_level_target(true, 30, 0, 0), None, "a 0..0 range must not turn 30% into 0");
+        assert_eq!(high_level_target(true, 30, 5, 5), None);
+        assert_eq!(high_level_target(true, 30, 0, 100), Some(30));
+        assert_eq!(high_level_target(false, 30, 0, 0), Some(30));
+    }
 }

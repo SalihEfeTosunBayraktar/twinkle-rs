@@ -3,14 +3,14 @@ use std::cell::RefCell;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::Graphics::Gdi::{BeginPaint, EndPaint, ScreenToClient, PAINTSTRUCT};
 use windows::Win32::UI::WindowsAndMessaging::{
-    DefWindowProcW, GetWindowLongPtrW, PostQuitMessage, GWLP_USERDATA, WA_INACTIVE, WM_ACTIVATE, WM_COMMAND,
-    WM_DESTROY, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
+    DefWindowProcW, GetWindowLongPtrW, PostQuitMessage, GWLP_USERDATA, WA_INACTIVE, WM_ACTIVATE, WM_CAPTURECHANGED,
+    WM_COMMAND, WM_DESTROY, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
     WM_MOUSEWHEEL, WM_PAINT, WM_SETTINGCHANGE, WM_TIMER,
 };
 
 use crate::ui::input::{
-    handle_key_down, handle_left_down, handle_left_up, handle_mouse_move, handle_mouse_wheel,
-    InputCtx,
+    handle_capture_lost, handle_key_down, handle_left_down, handle_left_up, handle_mouse_move,
+    handle_mouse_wheel, InputCtx,
 };
 use crate::ui::osd::OSD_TIMER_ID;
 use crate::ui::tray_recovery::{
@@ -28,6 +28,8 @@ use crate::ui::worker::WM_APP_STATE_UPDATED;
 
 // WinUser.h WM_MOUSELEAVE mesaj kimliği / Standard WinUser.h WM_MOUSELEAVE message ID
 const WM_MOUSELEAVE: u32 = 0x02A3;
+// WM_MOUSEMOVE wParam: sol düğme basılı / WM_MOUSEMOVE wParam flag: left button is down
+const MK_LBUTTON: usize = 0x0001;
 
 enum DispatchResult {
     Unhandled,
@@ -121,6 +123,12 @@ fn dispatch_app_message(
             DeferredWinAction::None
         }
         WM_MOUSELEAVE => handle_mouse_leave(&mut app),
+        // Yakalamayı başka pencere aldı: sürükleme bitti, sonraki fare hareketi yazmamalı
+        // Another window took the capture: the drag is over and later moves must not write
+        WM_CAPTURECHANGED if lparam.0 != hwnd.0 as isize => {
+            let out = handle_capture_lost(&mut app.interaction);
+            app.outcome_to_action(out)
+        }
         WM_MOUSEMOVE | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_MOUSEWHEEL | WM_KEYDOWN => {
             dispatch_input(&mut app, hwnd, msg, wparam, lparam)
         }
@@ -157,7 +165,7 @@ fn dispatch_input(
             if !app.interaction.tracking_mouse_leave {
                 app.interaction.tracking_mouse_leave = track_mouse_leave(hwnd);
             }
-            handle_mouse_move(x, y, &ctx, &mut app.interaction)
+            handle_mouse_move(x, y, wparam.0 & MK_LBUTTON != 0, &ctx, &mut app.interaction)
         }
         WM_MOUSEWHEEL => handle_mouse_wheel(x, y, ((wparam.0 >> 16) & 0xFFFF) as i16, &ctx, &mut app.interaction),
         WM_KEYDOWN => handle_key_down((wparam.0 & 0xFFFF) as u16, &ctx, &mut app.interaction),

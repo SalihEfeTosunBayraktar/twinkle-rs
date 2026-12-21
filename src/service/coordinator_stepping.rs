@@ -1,4 +1,4 @@
-use tracing::warn;
+use tracing::{debug, warn};
 
 use crate::model::{AppError, BrightnessLevel, MonitorId, MonitorInfo, MonitorStatus};
 use crate::service::brightness_coordinator::BrightnessCoordinator;
@@ -62,6 +62,7 @@ impl BrightnessCoordinator {
         let id = self.monitors[idx].id.clone();
         match self.backend.set_brightness(&id, level) {
             Ok(()) => {
+                debug!(monitor = %id, value = level.value(), "monitor brightness written");
                 self.monitors[idx].brightness = level;
                 self.monitors[idx].status = MonitorStatus::Online;
                 Ok(())

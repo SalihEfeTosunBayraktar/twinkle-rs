@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use tracing::warn;
+use tracing::{debug, warn};
 
 use crate::config::AppConfig;
 use crate::model::{
@@ -110,6 +110,7 @@ impl BrightnessCoordinator {
         let idx = self.find_monitor_idx(id)?;
         match self.backend.set_contrast(id, clamped) {
             Ok(()) => {
+                debug!(monitor = %id, value = clamped.value(), "monitor contrast written");
                 self.monitors[idx].contrast = Some(clamped);
                 self.monitors[idx].status = MonitorStatus::Online;
                 Ok(())
