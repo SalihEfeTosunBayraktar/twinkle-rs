@@ -67,7 +67,7 @@ fn create(owner: HWND, config: &ConfigBundle, worker: WorkerClient) -> Result<HW
     let title = &config.locales.for_language(snap.settings.language).settings_window.window_title;
     let hwnd = create_settings_hwnd(title, bounds, Some(settings_wnd_proc))?;
     let mica = cfg.mica && apply_mica(hwnd);
-    let renderer = SwRenderer::new(&config.theme, mica)?;
+    let renderer = SwRenderer::new(&config.theme, mica, cfg.gpu_rendering)?;
     let mut app = SettingsWindowApp {
         hwnd, owner, config: config.clone(), worker, renderer, state: SwState::default(),
         apps_light: read_windows_apps_light_theme(), size_px: (1, 1), picker: None, rule_icons: RuleIcons::default(), rule_loader: RuleIconLoader::default(), dark: None, language: Some(snap.settings.language),

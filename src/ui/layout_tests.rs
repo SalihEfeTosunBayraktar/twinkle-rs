@@ -17,6 +17,7 @@ pub(super) fn sample_ui_config() -> UiConfig {
         row_height: 64,
         corner_radius: 12,
         max_schedules: 5,
+        gpu_rendering: false,
     }
 }
 

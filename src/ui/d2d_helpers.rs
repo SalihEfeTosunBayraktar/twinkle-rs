@@ -3,6 +3,7 @@ use windows::Win32::Graphics::Direct2D::Common::{
 };
 use windows::Win32::Graphics::Direct2D::{
     ID2D1RenderTarget, ID2D1SolidColorBrush, D2D1_DRAW_TEXT_OPTIONS_CLIP, D2D1_ELLIPSE,
+    D2D1_RENDER_TARGET_TYPE, D2D1_RENDER_TARGET_TYPE_DEFAULT, D2D1_RENDER_TARGET_TYPE_SOFTWARE,
     D2D1_ROUNDED_RECT,
 };
 use windows::Win32::Graphics::DirectWrite::{IDWriteTextFormat, DWRITE_MEASURING_MODE_NATURAL};
@@ -13,6 +14,12 @@ pub use crate::ui::dwrite_helpers::{
     create_text_format, measure_text_width, resolve_icon_font_family, TextFormats,
 };
 use crate::ui::layout::RectF;
+
+// Hedef türü: GPU yalnız istenirse; yazılım hedefi D3D cihazı açmaz (sürücü yığınları ve tutamaçları yüklenmez)
+// Render target type: GPU only when asked; a software target never opens a D3D device (no driver heaps or handles)
+pub fn target_type(gpu: bool) -> D2D1_RENDER_TARGET_TYPE {
+    if gpu { D2D1_RENDER_TARGET_TYPE_DEFAULT } else { D2D1_RENDER_TARGET_TYPE_SOFTWARE }
+}
 
 pub fn to_d2d_color(c: RgbaColor) -> D2D1_COLOR_F {
     D2D1_COLOR_F {

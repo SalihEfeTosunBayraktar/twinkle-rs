@@ -9,6 +9,8 @@ pub struct SettingsWindowConfig {
     pub min_width: f32,
     pub min_height: f32,
     pub mica: bool,
+    // GPU hedefi; Mica'nın saydam yüzeyi için açık, pencere kapanınca serbest kalır / GPU target; on for the Mica surface, freed when the window closes
+    pub gpu_rendering: bool,
     pub nav_width: f32,
     pub nav_compact_width: f32,
     pub nav_compact_below: f32,
@@ -62,7 +64,7 @@ impl Default for SettingsWindowConfig {
     fn default() -> Self {
         Self {
             default_width: 980.0, default_height: 700.0, min_width: 640.0, min_height: 480.0,
-            mica: true, nav_width: 280.0, nav_compact_width: 56.0, nav_compact_below: 860.0,
+            mica: true, gpu_rendering: true, nav_width: 280.0, nav_compact_width: 56.0, nav_compact_below: 860.0,
             nav_pad: 8.0, nav_item_height: 36.0, nav_item_gap: 4.0, content_pad_x: 32.0,
             content_max_width: 1000.0, header_height: 68.0, content_bottom_pad: 32.0,
             card_height: 68.0, card_gap: 4.0, card_pad_x: 16.0, card_icon_column: 40.0,

@@ -23,7 +23,7 @@ use crate::config::{OsdConfig, ThemeConfig, ThemePalette};
 use crate::model::AppError;
 use crate::ui::d2d_helpers::{
     create_text_format, draw_rounded_rect, draw_text, fill_rounded_rect,
-    resolve_icon_font_family,
+    resolve_icon_font_family, target_type,
 };
 use crate::ui::icons::draw_brightness;
 use crate::ui::layout::RectF;
@@ -155,6 +155,7 @@ impl OsdRenderer {
 
     fn bind_target(&self, bitmap: &OsdBitmap, dpi: f32) -> Result<ID2D1DCRenderTarget, AppError> {
         let props = D2D1_RENDER_TARGET_PROPERTIES {
+            r#type: target_type(self.cfg.gpu_rendering),
             pixelFormat: D2D1_PIXEL_FORMAT {
                 format: DXGI_FORMAT_B8G8R8A8_UNORM,
                 alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,

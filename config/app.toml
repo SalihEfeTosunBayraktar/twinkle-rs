@@ -27,6 +27,9 @@ flyout_padding = 16
 row_height = 64
 corner_radius = 12
 max_schedules = 100
+# GPU hedefi D3D cihazı açar (~30 MB özel bellek, ~600 tutamaç, boşta da kalır); yazılım hedefi açmaz (Q44)
+# A GPU target opens a D3D device (~30 MB private, ~600 handles, kept while idle); software does not (Q44)
+gpu_rendering = false
 
 # Tekerlek parlaklık OSD'si: süreler ms, ölçüler DIP / Wheel brightness OSD: timings in ms, sizes in DIPs
 [osd]
@@ -43,6 +46,7 @@ bar_height = 4
 bar_gap = 10
 anchor_gap = 12
 screen_margin = 8
+gpu_rendering = false
 
 # Kabuk/tepsi davranışı: tepsi yeniden deneme (ms), panel kapat/aç yarış koruması (ms),
 # Offline monitör yeniden yoklama (sn), işçi kapanış bekleme (ms)
@@ -68,6 +72,8 @@ default_height = 700
 min_width = 640
 min_height = 480
 mica = true
+# Mica'nın saydam yüzeyi için GPU; cihaz pencere kapanınca bırakılır / GPU for the Mica surface; the device is released when the window closes
+gpu_rendering = true
 nav_width = 280
 nav_compact_width = 56
 nav_compact_below = 860

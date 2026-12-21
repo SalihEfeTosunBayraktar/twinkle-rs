@@ -12,6 +12,7 @@ use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
 
 use crate::config::{LocaleBundle, PresetsTheme, SettingsPalette, SettingsWindowConfig, ThemeConfig, ThemePalette};
 use crate::model::AppError;
+use crate::ui::d2d_helpers::target_type;
 use crate::ui::renderer::RenderOutcome;
 use crate::ui::settings_window::renderer_frame::{draw_settings_frame, SwRenderCtx};
 use crate::ui::settings_window::resources::{SwBrushes, SwFormats};
@@ -41,17 +42,18 @@ pub struct SwRenderer {
     dpi: f32,
     brushes: Option<(usize, SwBrushes)>,
     transparent: bool,
+    gpu: bool,
 }
 
 impl SwRenderer {
-    pub fn new(theme: &ThemeConfig, transparent: bool) -> Result<Self, AppError> {
+    pub fn new(theme: &ThemeConfig, transparent: bool, gpu: bool) -> Result<Self, AppError> {
         // SAFETY: Plain factory creation calls.
         let d2d: ID2D1Factory = unsafe { D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None) }
             .map_err(|err| AppError::Ui(format!("D2D1CreateFactory failed: {err}")))?;
         let dwrite: IDWriteFactory = unsafe { DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED) }
             .map_err(|err| AppError::Ui(format!("DWriteCreateFactory failed: {err}")))?;
         let formats = SwFormats::new(&dwrite, theme)?;
-        Ok(Self { d2d, dwrite, formats, target: None, size: (0, 0), dpi: 0.0, brushes: None, transparent })
+        Ok(Self { d2d, dwrite, formats, target: None, size: (0, 0), dpi: 0.0, brushes: None, transparent, gpu })
     }
 
     pub fn resize(&mut self, size: (u32, u32), dpi: f32) {
@@ -116,6 +118,7 @@ impl SwRenderer {
         if self.target.is_none() {
             let alpha = if self.transparent { D2D1_ALPHA_MODE_PREMULTIPLIED } else { D2D1_ALPHA_MODE_IGNORE };
             let props = D2D1_RENDER_TARGET_PROPERTIES {
+                r#type: target_type(self.gpu),
                 pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: alpha },
                 dpiX: self.dpi,
                 dpiY: self.dpi,

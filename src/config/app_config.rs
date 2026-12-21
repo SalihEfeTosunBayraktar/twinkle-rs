@@ -66,6 +66,9 @@ pub struct UiConfig {
     pub corner_radius: u32,
     #[serde(default = "default_max_schedules")]
     pub max_schedules: usize,
+    // Panel GPU ile mi çizilsin; kapalıyken boşta D3D cihazı tutulmaz (Q44) / Draw the flyout on the GPU; off keeps no D3D device while idle (Q44)
+    #[serde(default)]
+    pub gpu_rendering: bool,
 }
 
 // Merkezi app.toml kök yapısı / Root structure for centralized app.toml

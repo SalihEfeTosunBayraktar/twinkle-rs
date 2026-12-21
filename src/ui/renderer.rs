@@ -14,7 +14,7 @@ use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
 
 use crate::config::{AppConfig, LocaleBundle, ThemeConfig, ThemePalette};
 use crate::model::AppError;
-use crate::ui::d2d_helpers::{draw_rounded_rect, to_d2d_color, TextFormats};
+use crate::ui::d2d_helpers::{draw_rounded_rect, target_type, to_d2d_color, TextFormats};
 pub use crate::ui::renderer_brushes::PaletteBrushes;
 use crate::ui::layout::{FlyoutLayout, RectF};
 use crate::ui::renderer_main::{
@@ -53,6 +53,8 @@ pub struct FlyoutRenderer {
     // Palet kimliğine (adres) göre önbelleğe alınmış fırçalar; hedef yenilenince düşer
     // Brushes cached per palette identity (address); dropped whenever the target is recreated
     brushes: Option<(usize, PaletteBrushes)>,
+    // GPU hedefi mi ([ui] gpu_rendering) / Whether the target uses the GPU ([ui] gpu_rendering)
+    gpu: bool,
 }
 
 // Bir çizimin sonucu: hedef düştüyse çağıran yeniden boyatmalı / Result of one draw: Redraw means invalidate again
@@ -63,7 +65,7 @@ pub enum RenderOutcome {
 }
 
 impl FlyoutRenderer {
-    pub fn new(theme: &ThemeConfig) -> Result<Self, AppError> {
+    pub fn new(theme: &ThemeConfig, gpu: bool) -> Result<Self, AppError> {
         let d2d_factory: ID2D1Factory =
             unsafe { D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None) }
                 .map_err(|err| AppError::Ui(format!("D2D1CreateFactory failed: {err}")))?;
@@ -71,7 +73,7 @@ impl FlyoutRenderer {
             unsafe { DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED) }
                 .map_err(|err| AppError::Ui(format!("DWriteCreateFactory failed: {err}")))?;
         let formats = TextFormats::new(&dwrite, theme)?;
-        Ok(Self { d2d_factory, dwrite, formats, target: None, size: (0, 0), dpi: 0.0, brushes: None })
+        Ok(Self { d2d_factory, dwrite, formats, target: None, size: (0, 0), dpi: 0.0, brushes: None, gpu })
     }
 
     pub fn resize(&mut self, width_px: u32, height_px: u32, dpi: f32) {
@@ -153,6 +155,7 @@ impl FlyoutRenderer {
     ) -> Result<&ID2D1HwndRenderTarget, AppError> {
         if self.target.is_none() {
             let render_props = D2D1_RENDER_TARGET_PROPERTIES {
+                r#type: target_type(self.gpu),
                 pixelFormat: D2D1_PIXEL_FORMAT {
                     format: DXGI_FORMAT_B8G8R8A8_UNORM,
                     alphaMode: D2D1_ALPHA_MODE_IGNORE,

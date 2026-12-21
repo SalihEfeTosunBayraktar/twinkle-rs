@@ -17,6 +17,8 @@ pub struct OsdConfig {
     pub bar_gap: f32,
     pub anchor_gap: f32,
     pub screen_margin: f32,
+    // OSD GPU ile mi çizilsin (Q44) / Draw the OSD on the GPU (Q44)
+    pub gpu_rendering: bool,
 }
 
 // Eski app.toml geçersiz kılmalarıyla uyumluluk için varsayılanlar (embedded app.toml ile aynı)
@@ -37,6 +39,7 @@ impl Default for OsdConfig {
             bar_gap: 10.0,
             anchor_gap: 12.0,
             screen_margin: 8.0,
+            gpu_rendering: false,
         }
     }
 }

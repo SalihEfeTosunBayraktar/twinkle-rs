@@ -81,7 +81,7 @@ fn init_flyout_app(
     let dark = resolve_theme(coordinator.settings().theme, apps_light).is_dark();
     apply_dwm_dark_mode(hwnd, dark);
 
-    let renderer = FlyoutRenderer::new(&config.theme)?;
+    let renderer = FlyoutRenderer::new(&config.theme, config.app.ui.gpu_rendering)?;
     let tray = install_tray_tolerant(hwnd, &initial_tip, sys_light, &config.theme);
     let tray_wheel = install_tray_wheel_hook(hwnd);
     let foreground_hook = crate::ui::foreground::ForegroundHook::install(hwnd).inspect_err(|e| tracing::warn!(error = %e, "foreground hook unavailable; app profiles disabled")).ok();

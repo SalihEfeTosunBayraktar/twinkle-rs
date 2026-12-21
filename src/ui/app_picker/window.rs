@@ -55,7 +55,7 @@ fn create(args: PickerArgs<'_>) -> Result<HWND, AppError> {
     let strings = &args.config.locales.for_language(snap.settings.language).app_picker;
     let hwnd = create_picker_hwnd(args.owner, &strings.title, cfg)?;
     let mica = args.config.app.settings_window.mica && apply_mica(hwnd);
-    let renderer = SwRenderer::new(&args.config.theme, mica)?;
+    let renderer = SwRenderer::new(&args.config.theme, mica, args.config.app.settings_window.gpu_rendering)?;
     apply_dwm_dark_mode(hwnd, resolve_theme(snap.settings.theme, args.apps_light).is_dark());
     let job = LoadJob { rules: snap.settings.app_profiles.clone(), limit: cfg.max_listed, icon_px: dip_to_px(cfg.icon_size, window_dpi(hwnd)) as u32, batch: cfg.icon_batch };
     let mut app = PickerApp {
