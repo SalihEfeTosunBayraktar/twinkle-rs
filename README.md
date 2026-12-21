@@ -10,7 +10,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest"><img src="https://img.shields.io/badge/release-v0.1.6-4CC2FF?style=flat-square" alt="Release v0.1.6" /></a>
+  <a href="https://github.com/SalihEfeTosunBayraktar/RustyTwinkles/releases/latest"><img src="https://img.shields.io/badge/release-v0.1.7-4CC2FF?style=flat-square" alt="Release v0.1.7" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0067C0?style=flat-square" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/size-~1.6%20MB-2ea043?style=flat-square" alt="Size ~1.6 MB" />
   <img src="https://img.shields.io/badge/built%20with-Rust-dea584?style=flat-square" alt="Built with Rust" />
@@ -23,8 +23,8 @@
 </p>
 
 <p>
-  <a href="https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest">
-    <img src="https://img.shields.io/badge/Download-RustyTwinkles.exe%20(v0.1.6)-0067C0?style=for-the-badge" alt="Download RustyTwinkles.exe (v0.1.6)" />
+  <a href="https://github.com/SalihEfeTosunBayraktar/RustyTwinkles/releases/latest">
+    <img src="https://img.shields.io/badge/Download-RustyTwinkles.exe%20(v0.1.7)-0067C0?style=for-the-badge" alt="Download RustyTwinkles.exe (v0.1.7)" />
   </a>
 </p>
 
@@ -97,7 +97,7 @@ Most Windows brightness tools break on hybrid laptop + external monitor setups: 
 
 ## Quick Start
 
-1. Download **`RustyTwinkles.exe`** from the [Latest Release](https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest).
+1. Download **`RustyTwinkles.exe`** from the [Latest Release](https://github.com/SalihEfeTosunBayraktar/RustyTwinkles/releases/latest).
 2. Run it from any folder &mdash; no installer, runtime, or external DLLs required.
 3. Optional: enable **Start automatically with Windows** inside Settings (`HKCU\...\Run`). Settings persist in `%APPDATA%\RustyTwinkles\settings.json`.
    Upgrading from `twinkle-rs`: settings and the autostart entry are migrated automatically on first start (the old folder is left untouched).

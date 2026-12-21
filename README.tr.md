@@ -10,7 +10,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest"><img src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-v0.1.6-4CC2FF?style=flat-square" alt="Sürüm v0.1.6" /></a>
+  <a href="https://github.com/SalihEfeTosunBayraktar/RustyTwinkles/releases/latest"><img src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-v0.1.7-4CC2FF?style=flat-square" alt="Sürüm v0.1.7" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0067C0?style=flat-square" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/boyut-~1.6%20MB-2ea043?style=flat-square" alt="Boyut ~1.6 MB" />
   <img src="https://img.shields.io/badge/dil-Rust-dea584?style=flat-square" alt="Rust ile geliştirildi" />
@@ -23,8 +23,8 @@
 </p>
 
 <p>
-  <a href="https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest">
-    <img src="https://img.shields.io/badge/%C4%B0ndir-RustyTwinkles.exe%20(v0.1.6)-0067C0?style=for-the-badge" alt="RustyTwinkles.exe (v0.1.6) İndir" />
+  <a href="https://github.com/SalihEfeTosunBayraktar/RustyTwinkles/releases/latest">
+    <img src="https://img.shields.io/badge/%C4%B0ndir-RustyTwinkles.exe%20(v0.1.7)-0067C0?style=for-the-badge" alt="RustyTwinkles.exe (v0.1.7) İndir" />
   </a>
 </p>
 
@@ -97,7 +97,7 @@ Windows'ta laptop + harici monitör kurulumlarında parlaklık araçları iki kr
 
 ## Hızlı Başlangıç
 
-1. [Son Sürüm](https://github.com/SalihEfeTosunBayraktar/twinkle-rs/releases/latest) sayfasından **`RustyTwinkles.exe`** dosyasını indirin.
+1. [Son Sürüm](https://github.com/SalihEfeTosunBayraktar/RustyTwinkles/releases/latest) sayfasından **`RustyTwinkles.exe`** dosyasını indirin.
 2. İstediğiniz herhangi bir klasörden doğrudan çalıştırın &mdash; kurulum, çalışma zamanı veya ek DLL gerekmez.
 3. İsteğe bağlı: Ayarlar'dan **Windows ile otomatik başlat** seçeneğini açın (`HKCU\...\Run`). Kullanıcı ayarları `%APPDATA%\RustyTwinkles\settings.json` dosyasında saklanır.
    `twinkle-rs` sürümünden geçiş: ayarlar ve otomatik başlatma kaydı ilk açılışta otomatik taşınır (eski klasöre dokunulmaz).

@@ -1,6 +1,6 @@
 [package]
 name = "RustyTwinkles"
-version = "0.1.6"
+version = "0.1.7"
 edition = "2021"
 description = "Native Windows brightness controller with resilient WMI and DDC/CI backends"
 
