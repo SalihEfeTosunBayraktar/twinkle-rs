@@ -3,7 +3,7 @@
 
 const ICON_PATH: &str = "assets/twinkle-rs.ico";
 const PRODUCT_NAME: &str = "twinkle-rs";
-const FILE_DESCRIPTION: &str = "Native Windows display brightness & contrast controller";
+const FILE_DESCRIPTION: &str = "twinkle-rs";
 
 fn main() {
     // Yalnızca Windows hedeflerinde ikon ve sürüm kaynağını göm / Embed icon and metadata only for Windows targets
