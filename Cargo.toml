@@ -1,6 +1,6 @@
 [package]
 name = "twinkle-rs"
-version = "0.1.4"
+version = "0.1.5"
 edition = "2021"
 description = "Native Windows brightness controller with resilient WMI and DDC/CI backends"
 
